@@ -26,8 +26,12 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;
 .brk{display:none}
 #acct{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 main{max-width:1180px;margin:0 auto;padding:12px 14px 24px}
-#stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #stage:fullscreen{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh}
+#stage.zoomed{cursor:grab}
+#stage.zoomed.panning{cursor:grabbing}
+#vwrap{position:absolute;inset:0;z-index:0;transform-origin:0 0}
+#vwrap.anim{transition:transform .2s ease-out}
 .vslot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;background:#000}
 .vslot.on{opacity:1;z-index:1}
 .ov{position:absolute;z-index:3;pointer-events:none}
@@ -37,6 +41,11 @@ main{max-width:1180px;margin:0 auto;padding:12px 14px 24px}
 #badges{right:12px;top:12px;display:flex;gap:6px}
 .badge{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.16);padding:2px 9px;border-radius:999px;font-size:12px}
 .badge.live{color:var(--ok)}
+.badge.zb{display:inline-flex;align-items:center;gap:4px;pointer-events:auto;cursor:pointer}
+.badge.zb[hidden]{display:none}
+.badge.zb svg{width:13px;height:13px}
+.badge.zb .x{opacity:.7;margin-left:2px}
+#vzLbl{min-width:50px;font-variant-numeric:tabular-nums}
 #msg{inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#d3d8e1;font-size:15px;white-space:pre-line}
 #spin{left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -109,8 +118,9 @@ dialog h2{margin:0 0 6px;font-size:18px}
 
 <main>
   <div id="stage">
+    <div id="vwrap"></div>
     <div id="clock" class="ov"><div class="t">--:--:--</div><div class="d"></div></div>
-    <div id="badges" class="ov"><span id="rateBadge" class="badge" hidden></span><span id="liveBadge" class="badge live" hidden>● Tự cập nhật</span></div>
+    <div id="badges" class="ov"><span id="vzBadge" class="badge zb" hidden title="Bấm để về cỡ gốc 1x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg><span id="vzTxt"></span><span class="x">✕</span></span><span id="rateBadge" class="badge" hidden></span><span id="liveBadge" class="badge live" hidden>● Tự cập nhật</span></div>
     <div id="msg" class="ov"></div>
     <div id="spin" class="ov"></div>
     <div id="bigplay" class="ov"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15L19.5 12z"/></svg></div>
@@ -128,6 +138,11 @@ dialog h2{margin:0 0 6px;font-size:18px}
       <button data-r="1" class="on">1x</button><button data-r="2">2x</button><button data-r="4">4x</button><button data-r="8">8x</button><button data-r="16">16x</button>
     </div>
     <div class="flex1"></div>
+    <div class="grp hide-sm">
+      <button id="vzOut" class="btn icon" title="Thu nhỏ hình (−)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+      <button id="vzLbl" class="btn" title="Về cỡ gốc 1x (0)">1x</button>
+      <button id="vzIn" class="btn icon" title="Phóng to hình (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></button>
+    </div>
     <div class="grp">
       <button id="bMute" class="btn icon" title="Bật tiếng (M)" aria-pressed="false"></button>
       <button id="bSnap" class="btn icon" title="Chụp ảnh (S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
@@ -141,8 +156,9 @@ dialog h2{margin:0 0 6px;font-size:18px}
     <span id="info"></span><span class="flex1"></span>
     <button id="zOut" class="btn icon" title="Thu nhỏ thanh thời gian">−</button><span id="zoomLbl"></span><button id="zIn" class="btn icon" title="Phóng to thanh thời gian">+</button>
   </div>
-  <p class="help hide-sm">Kéo thanh thời gian để tua, bấm vào một điểm để nhảy tới đó, cuộn chuột (hoặc chụm 2 ngón) để phóng to/thu nhỏ.
-  Phím tắt: <kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> 10 giây · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 phút · <kbd>1</kbd>–<kbd>5</kbd> tốc độ · <kbd>S</kbd> chụp ảnh · <kbd>M</kbd> bật/tắt tiếng · <kbd>F</kbd> toàn màn hình</p>
+  <p class="help hide-sm">Kéo thanh thời gian để tua, bấm vào một điểm để nhảy tới đó, cuộn chuột (hoặc chụm 2 ngón) để phóng to/thu nhỏ.<br>
+  Phóng to hình: cuộn chuột trên hình (hoặc chụm 2 ngón), kéo để di chuyển, trên điện thoại chạm đúp để phóng to/về 1x. Ảnh chụp lúc đang phóng to chỉ lấy phần đang thấy.<br>
+  Phím tắt: <kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> 10 giây · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 phút · <kbd>1</kbd>–<kbd>5</kbd> tốc độ · <kbd>+</kbd><kbd>−</kbd> phóng to/thu nhỏ hình · <kbd>0</kbd> về 1x · <kbd>S</kbd> chụp ảnh · <kbd>M</kbd> bật/tắt tiếng · <kbd>F</kbd> toàn màn hình</p>
 </main>
 
 <div id="login">
@@ -382,6 +398,10 @@ async function listAll(url) {
   return out;
 }
 const DAY_RE = /^(.*)_(\d{8})$/;
+// Mỗi bản firmware ESP32 đặt tiền tố riêng (imou5_cam01, imou6_cam01…): bỏ phần phiên bản để
+// clip của cùng một camera luôn nằm chung một mục, kể cả sau khi nạp firmware mới.
+// Mỗi ngày của một camera có thể có nhiều thư mục (một thư mục cho mỗi bản firmware).
+const camPrefix = (p) => p.replace(/^imou\d*_/i, '') || p;
 const Drive = {
   base() { const id = (settings().driveId || '').trim(); return id ? `/drives/${encodeURIComponent(id)}` : '/me/drive'; },
   rootUrl() {
@@ -400,9 +420,9 @@ const Drive = {
       for (const it of items) {
         const m = it.folder && it.name.match(DAY_RE);
         if (!m) continue;
-        const key = folderName + '|' + m[1];
-        if (!cams.has(key)) cams.set(key, { key, folder: folderName, prefix: m[1], src, days: {} });
-        cams.get(key).days[m[2]] = { id: it.id, name: it.name };
+        const prefix = camPrefix(m[1]), key = folderName + '|' + prefix;
+        if (!cams.has(key)) cams.set(key, { key, folder: folderName, prefix, src, days: {} });
+        (cams.get(key).days[m[2]] ||= []).push({ id: it.id, name: it.name });
       }
     };
     if (folders.some((f) => DAY_RE.test(f.name))) {
@@ -422,7 +442,7 @@ const Drive = {
     const days = {};
     for (const it of await this.children(cam.src, 'id,name,folder')) {
       const m = it.folder && it.name.match(DAY_RE);
-      if (m && m[1] === cam.prefix) days[m[2]] = { id: it.id, name: it.name };
+      if (m && camPrefix(m[1]) === cam.prefix) (days[m[2]] ||= []).push({ id: it.id, name: it.name });
     }
     return days;
   },
@@ -837,13 +857,170 @@ class Timeline {
   }
 }
 
+/* ------------------- phóng to hình (zoom bằng tay) --------------------
+   Phóng to cả lớp #vwrap chứa các thẻ video bằng CSS transform, giữ phần hình luôn phủ kín khung.
+   Chuột: cuộn để phóng/thu tại vị trí con trỏ, kéo để di chuyển, bấm để phát/dừng, bấm đúp = toàn màn hình.
+   Cảm ứng: chụm 2 ngón để phóng/thu (vừa chụm vừa kéo được), 1 ngón kéo để di chuyển,
+            chạm đúp để phóng 2.5x tại chỗ chạm hoặc về 1x, chạm 1 lần để phát/dừng. */
+const VZ_MAX = 8, VZ_DOUBLE = 2.5, TAP_MS = 300;
+class VideoZoom {
+  constructor(stage, wrap, opts) {
+    this.stage = stage; this.wrap = wrap; this.opts = opts;
+    this.s = 1; this.x = 0; this.y = 0; this.b = null;
+    this.pts = new Map(); this.g = null; this.lastTap = null; this.tapTimer = 0; this.lastType = 'mouse';
+    stage.addEventListener('pointerdown', (e) => this.down(e));
+    stage.addEventListener('pointermove', (e) => this.move(e));
+    stage.addEventListener('pointerup', (e) => this.up(e, false));
+    stage.addEventListener('pointercancel', (e) => this.up(e, true));
+    stage.addEventListener('lostpointercapture', (e) => this.up(e, true));
+    stage.addEventListener('wheel', (e) => this.wheel(e), { passive: false });
+    stage.addEventListener('gesturestart', (e) => e.preventDefault());   // Safari iOS: không phóng to cả trang
+    stage.addEventListener('contextmenu', (e) => { if (this.lastType !== 'mouse') e.preventDefault(); });
+    if (window.ResizeObserver) new ResizeObserver(() => this.resize()).observe(stage);
+    else window.addEventListener('resize', () => this.resize());
+  }
+  get zoomed() { return this.s > 1; }
+  // vùng hình thật trong khung (object-fit: contain chừa viền đen khi tỉ lệ khác nhau)
+  box() {
+    const W = this.stage.clientWidth || 1, H = this.stage.clientHeight || 1, v = this.opts.video();
+    const ar = v && v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : W / H;
+    let cw = W, ch = W / ar;
+    if (ch > H) { ch = H; cw = H * ar; }
+    return { W, H, cx: (W - cw) / 2, cy: (H - ch) / 2, cw, ch };
+  }
+  clamp() {
+    const b = this.b = this.box(), s = this.s;
+    // hình to hơn khung thì không cho kéo lộ viền, nhỏ hơn khung thì căn giữa
+    const fit = (t, c, len, full) => s * len <= full + 0.5 ? (full - s * len) / 2 - s * c : Math.min(-s * c, Math.max(full - s * (c + len), t));
+    this.x = fit(this.x, b.cx, b.cw, b.W); this.y = fit(this.y, b.cy, b.ch, b.H);
+  }
+  apply(anim) {
+    if (this.s < 1.001) this.s = 1;
+    this.clamp();
+    this.wrap.classList.toggle('anim', !!anim);
+    this.wrap.style.transform = this.s === 1 ? '' : `translate(${this.x.toFixed(2)}px,${this.y.toFixed(2)}px) scale(${this.s.toFixed(4)})`;
+    this.stage.classList.toggle('zoomed', this.s > 1);
+    this.opts.change?.(this.s);
+  }
+  zoomAt(ns, px, py, anim) {
+    ns = Math.min(VZ_MAX, Math.max(1, ns));
+    const k = ns / this.s;
+    this.x = px - (px - this.x) * k; this.y = py - (py - this.y) * k; this.s = ns;
+    this.apply(anim);
+  }
+  step(dir) {   // nút / phím +, −: phóng quanh tâm khung
+    const W = this.stage.clientWidth, H = this.stage.clientHeight;
+    this.zoomAt(dir > 0 ? this.s * 1.5 : this.s / 1.5, W / 2, H / 2, true);
+  }
+  reset(anim) { this.s = 1; this.x = 0; this.y = 0; this.apply(anim); }
+  resize() {   // đổi cỡ khung (toàn màn hình, xoay máy): giữ nguyên điểm đang ở giữa
+    const ob = this.b;
+    if (this.s > 1 && ob) {
+      const u = ((ob.W / 2 - this.x) / this.s - ob.cx) / ob.cw, w = ((ob.H / 2 - this.y) / this.s - ob.cy) / ob.ch;
+      const b = this.box();
+      this.x = b.W / 2 - (b.cx + u * b.cw) * this.s; this.y = b.H / 2 - (b.cy + w * b.ch) * this.s;
+    }
+    this.apply();
+  }
+  // phần hình đang thấy, tính theo điểm ảnh của video (để chụp ảnh đúng vùng đang phóng to)
+  region(v) {
+    if (this.s <= 1 || !v.videoWidth) return null;
+    this.clamp();
+    const b = this.b, s = this.s, kx = v.videoWidth / b.cw, ky = v.videoHeight / b.ch;
+    const x1 = Math.max(b.cx, -this.x / s), x2 = Math.min(b.cx + b.cw, (b.W - this.x) / s);
+    const y1 = Math.max(b.cy, -this.y / s), y2 = Math.min(b.cy + b.ch, (b.H - this.y) / s);
+    if (x2 - x1 < 1 || y2 - y1 < 1) return null;
+    return { sx: (x1 - b.cx) * kx, sy: (y1 - b.cy) * ky, sw: (x2 - x1) * kx, sh: (y2 - y1) * ky };
+  }
+
+  local(e) { const r = this.stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  anchor() {   // mốc bắt đầu cho cử chỉ với các ngón đang đặt trên hình
+    const p = [...this.pts.values()], g = this.g;
+    g.s0 = this.s; g.x0 = this.x; g.y0 = this.y;
+    if (p.length >= 2) { g.m0 = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }; g.d0 = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; }
+    else g.m0 = p[0];
+  }
+  down(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest && e.target.closest('#vzBadge')) return;
+    this.lastType = e.pointerType || 'mouse';
+    try { this.stage.setPointerCapture(e.pointerId); } catch {}
+    const p = this.local(e);
+    this.pts.set(e.pointerId, p);
+    if (this.pts.size === 1) this.g = { start: p, t0: performance.now(), type: this.lastType, moved: false, multi: false };
+    else if (this.g) this.g.multi = true;
+    if (this.g) this.anchor();
+  }
+  move(e) {
+    const g = this.g;
+    if (!g || !this.pts.has(e.pointerId)) return;
+    const q = this.local(e);
+    this.pts.set(e.pointerId, q);
+    const p = [...this.pts.values()];
+    if (p.length >= 2) {
+      const m = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 }, d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      const ns = Math.min(VZ_MAX, Math.max(1, g.s0 * d / g.d0));
+      const ux = (g.m0.x - g.x0) / g.s0, uy = (g.m0.y - g.y0) / g.s0;   // điểm hình nằm dưới tâm 2 ngón lúc bắt đầu
+      this.s = ns; this.x = m.x - ux * ns; this.y = m.y - uy * ns;
+      g.moved = true;
+      this.apply();
+      return;
+    }
+    if (!g.moved && Math.hypot(q.x - g.start.x, q.y - g.start.y) < 8) return;
+    g.moved = true;
+    if (this.s > 1) {
+      this.x = g.x0 + q.x - g.m0.x; this.y = g.y0 + q.y - g.m0.y;
+      this.stage.classList.add('panning');
+      this.apply();
+    }
+  }
+  up(e, cancel) {
+    const p = this.pts.get(e.pointerId), g = this.g;
+    if (!p) return;
+    this.pts.delete(e.pointerId);
+    if (!g) return;
+    if (this.pts.size) { this.anchor(); return; }   // nhấc 1 ngón khi đang chụm: ngón còn lại tiếp tục kéo
+    this.g = null;
+    this.stage.classList.remove('panning');
+    if (this.s > 1 && this.s < 1.08) { this.reset(true); return; }   // chụm gần về 1x thì về hẳn 1x
+    if (cancel || g.moved || g.multi || performance.now() - g.t0 > 600) return;
+    this.tap(g.type, p);
+  }
+  tap(type, p) {
+    if (type === 'mouse') { this.opts.tap(); return; }   // chuột: bấm đúp vẫn là toàn màn hình
+    const now = performance.now(), last = this.lastTap;
+    clearTimeout(this.tapTimer);
+    if (last && now - last.t < TAP_MS && Math.hypot(p.x - last.x, p.y - last.y) < 40) {
+      this.lastTap = null;
+      if (this.s > 1) this.reset(true); else this.zoomAt(VZ_DOUBLE, p.x, p.y, true);
+      return;
+    }
+    this.lastTap = { t: now, x: p.x, y: p.y };
+    this.tapTimer = setTimeout(() => { this.lastTap = null; this.opts.tap(); }, TAP_MS);
+  }
+  wheel(e) {
+    if (!this.opts.video() && this.s === 1) return;   // chưa có hình thì để cuộn trang bình thường
+    e.preventDefault();
+    let dy = e.deltaY;
+    if (e.deltaMode === 1) dy *= 16; else if (e.deltaMode === 2) dy *= 400;
+    dy = Math.max(-300, Math.min(300, dy));
+    const p = this.local(e);
+    this.zoomAt(this.s * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002)), p.x, p.y);   // ctrlKey = chụm trên touchpad
+  }
+}
+
 /* ------------------------------- ứng dụng ------------------------------- */
 const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15L19.5 12z"/></svg>';
 const ICON_MUTED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
 const ICON_PAUSE ='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 const source = new Source();
-const player = new Player($('#stage'), source);
+const player = new Player($('#vwrap'), source);
+const vz = new VideoZoom($('#stage'), $('#vwrap'), {
+  video: () => (player.visible ? player.visible.v : null),
+  tap: () => { if (player.clips.length) App.togglePlay(); },
+  change: (s) => App.renderZoom(s),
+});
 const timeline = new Timeline($('#tl'), {
   seek: (t) => App.seek(t),
   zoom: () => App.zoomLabel(),
@@ -890,9 +1067,12 @@ const App = {
     $('#bFs').addEventListener('click', () => this.fullscreen());
     $('#zIn').addEventListener('click', () => timeline.step(-1));
     $('#zOut').addEventListener('click', () => timeline.step(1));
-    const stage = $('#stage');
-    stage.addEventListener('click', () => { if (player.clips.length) this.togglePlay(); });
-    stage.addEventListener('dblclick', (e) => { e.preventDefault(); this.fullscreen(); });
+    $('#vzIn').addEventListener('click', () => vz.step(1));
+    $('#vzOut').addEventListener('click', () => vz.step(-1));
+    $('#vzLbl').addEventListener('click', () => vz.reset(true));
+    $('#vzBadge').addEventListener('click', (e) => { e.stopPropagation(); vz.reset(true); });
+    // bấm/chạm 1 lần để phát/dừng do VideoZoom xử lý (để phân biệt với kéo, chụm và chạm đúp)
+    $('#stage').addEventListener('dblclick', (e) => { e.preventDefault(); if (vz.lastType === 'mouse' && !e.target.closest('#vzBadge')) this.fullscreen(); });
     document.addEventListener('keydown', (e) => {
       if ($('#dlg').open || e.target.closest?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Space') { e.preventDefault(); this.togglePlay(); }
@@ -904,13 +1084,16 @@ const App = {
       else if (/^[mM]$/.test(e.key)) this.toggleMute();
       else if (/^[nN]$/.test(e.key)) $('#bNextClip').click();
       else if (/^[pP]$/.test(e.key)) $('#bPrevClip').click();
+      else if (e.key === '+' || e.key === '=') { e.preventDefault(); vz.step(1); }
+      else if (e.key === '-' || e.key === '_') { e.preventDefault(); vz.step(-1); }
+      else if (e.key === '0') vz.reset(true);
     });
     $('#setForm').addEventListener('submit', (e) => { e.preventDefault(); this.saveSettings(); });
     $('#sClose').addEventListener('click', () => $('#dlg').close());
     $('#sLogout').addEventListener('click', () => { Auth.clear(); location.reload(); });
     $('#sReset').addEventListener('click', () => { const c = CONFIG; $('#sClient').value = c.clientId; $('#sTenant').value = c.tenant; $('#sRoot').value = c.rootPath; $('#sScopes').value = c.scopes; $('#sDrive').value = c.driveId; });
     $('#copyRedirect').addEventListener('click', () => { const i = $('#sRedirect'); i.select(); navigator.clipboard?.writeText(i.value).then(() => toast('Đã sao chép Redirect URI'), () => document.execCommand('copy')); });
-    player.on.state = () => this.renderPlay();
+    player.on.state = () => { this.renderPlay(); if (vz.zoomed) vz.apply(); };   // clip mới có thể khác cỡ hình
     player.on.mute = () => this.renderMute();
     player.on.autoMuted = () => toast('Trình duyệt chặn tự phát có tiếng. Bấm nút loa để bật tiếng.');
     try { if (localStorage.getItem(K.sound) === '1') player.setMuted(false); } catch {}
@@ -968,6 +1151,14 @@ const App = {
     b.setAttribute('aria-pressed', String(!m));
     b.classList.toggle('on', !m);
   },
+  renderZoom(s) {
+    const txt = `${+s.toFixed(1)}x`;
+    if (txt === this._last.zoom) return;
+    this._last.zoom = txt;
+    $('#vzTxt').textContent = txt; $('#vzLbl').textContent = txt;
+    $('#vzBadge').hidden = s <= 1;
+    $('#vzOut').disabled = s <= 1; $('#vzIn').disabled = s >= VZ_MAX;
+  },
   renderPlay() {
     const playing = player.playing;
     $('#bPlay').innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
@@ -1023,6 +1214,7 @@ const App = {
     return days;
   },
   async selectCamera(key, date, abs) {
+    if (this.cam && this.cam.key !== key) vz.reset();   // camera khác: về 1x
     this.cam = this.cams.find((c) => c.key === key) || this.cams[0];
     LS.set(K.last, { cam: this.cam.key });
     const days = this.dayOptions();
@@ -1046,7 +1238,7 @@ const App = {
     this.message('Đang tải danh sách video…'); this.setBusy(true);
     let all;
     try {
-      const folders = folderKeysForDay(this.dayStart, this.dayEnd).map((k) => this.cam.days[k]).filter(Boolean);
+      const folders = folderKeysForDay(this.dayStart, this.dayEnd).flatMap((k) => this.cam.days[k] || []);
       all = (await Promise.all(folders.map((f) => Drive.clipsOf(f.id)))).flat();
     } catch (e) { if (seq === this.loadSeq) this.fail(e); return; }
     if (seq !== this.loadSeq) return;
@@ -1086,7 +1278,7 @@ const App = {
       const days = await Drive.dayFolders(this.cam);
       if (seq !== this.loadSeq) return;
       this.cam.days = days;
-      const folders = folderKeysForDay(this.dayStart, this.dayEnd).map((k) => days[k]).filter(Boolean);
+      const folders = folderKeysForDay(this.dayStart, this.dayEnd).flatMap((k) => days[k] || []);
       const lists = await Promise.all(folders.map((f) => Drive.clipsOf(f.id)));
       if (seq !== this.loadSeq) return;
       const known = new Set(player.clips.map((c) => c.id));
@@ -1134,9 +1326,12 @@ const App = {
     const s = player.visible, c = player.currentClip();
     if (!s || !c || !s.v.videoWidth) return toast('Chưa có hình để chụp');
     const v = s.v, cv = document.createElement('canvas');
-    cv.width = v.videoWidth; cv.height = v.videoHeight;
+    const r = vz.region(v) || { sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight };   // đang phóng to: chỉ chụp phần đang thấy
+    const up = Math.min(vz.s, Math.max(1, 1280 / r.sw));   // vùng nhỏ thì phóng ảnh lên cho dễ xem
+    cv.width = Math.round(r.sw * up); cv.height = Math.round(r.sh * up);
     const g = cv.getContext('2d');
-    g.drawImage(v, 0, 0);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(v, r.sx, r.sy, r.sw, r.sh, 0, 0, cv.width, cv.height);
     const t = player.now(), label = `${fmtDate(t)} ${fmtTime(t)} · ${this.cam ? this.cam.label : ''}`;
     const fs = Math.max(14, Math.round(cv.height / 24));
     g.font = `600 ${fs}px system-ui,sans-serif`; g.textBaseline = 'bottom';
