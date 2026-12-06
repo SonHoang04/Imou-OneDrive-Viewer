@@ -1,0 +1,86 @@
+﻿XEM LẠI CAMERA TỪ ONEDRIVE – HƯỚNG DẪN CÀI ĐẶT
+================================================
+
+Gồm 3 file, để chung một thư mục:
+  index.html            web app xem camera
+  chay_xem_camera.bat   chạy app trên máy tính (mở http://localhost:8765/)
+  HUONG_DAN.txt         file này
+
+
+BƯỚC 1. KHAI BÁO APP TRÊN MICROSOFT ENTRA ID (làm 1 lần, khoảng 3 phút)
+-------------------------------------------------------------------------
+Web app đăng nhập bằng tài khoản Microsoft 365 công ty, nên cần một "app" trên Entra ID.
+Có thể dùng luôn app mà ESP32 đang dùng để tải video lên OneDrive.
+
+  1. Vào https://entra.microsoft.com, tìm mục App registrations.
+  2. Mở app mà ESP32 đang dùng (thư mục OneDrive tên ESP32-Imou-OneDrive là của app này),
+     hoặc bấm New registration để tạo app mới (Supported account types: chỉ tổ chức của bạn).
+  3. Ở trang Overview, sao chép "Application (client) ID".
+  4. Vào Authentication > Add a platform (hoặc Add Redirect URI) > chọn "Single-page application",
+     nhập đúng địa chỉ sau rồi lưu:
+         http://localhost:8765/
+     Lưu ý: phải chọn loại "Single-page application", KHÔNG chọn "Web".
+  5. Vào API permissions > Add a permission > Microsoft Graph > Delegated permissions >
+     tick Files.Read > Add permissions.
+     Nếu công ty không cho người dùng tự cấp quyền, nhờ quản trị viên bấm "Grant admin consent".
+
+
+BƯỚC 2. CHẠY APP TRÊN MÁY TÍNH
+-------------------------------
+  1. Giải nén cả thư mục ra một chỗ cố định (vd: D:\XemCamera). Không chạy bên trong file .zip.
+  2. Bấm đúp chay_xem_camera.bat. Trình duyệt sẽ tự mở http://localhost:8765/
+     Giữ cửa sổ đen mở trong lúc xem; đóng cửa sổ đó là tắt app.
+  3. Lần đầu: bảng Cài đặt hiện ra > dán Client ID ở Bước 1 > Lưu > bấm "Đăng nhập Microsoft".
+     Tenant (vnhondaplus.onmicrosoft.com) và Thư mục gốc (/Apps/ESP32-Imou-OneDrive) đã điền sẵn.
+  Nên dùng Chrome hoặc Edge.
+
+  Nếu file .bat bị chặn: mở thư mục này trong Terminal và chạy
+         python -m http.server 8765
+  rồi vào http://localhost:8765/ (cần cài Python).
+  Không mở trực tiếp index.html bằng cách bấm đúp: Microsoft không cho đăng nhập từ file.
+
+
+CÁCH DÙNG
+---------
+  - Chọn camera và ngày ở thanh trên cùng. Ngày tính theo giờ Việt Nam: tên file trên OneDrive
+    dùng giờ UTC, app tự cộng 7 giờ và ghép các thư mục cho đúng ngày.
+  - Video phát liền mạch từ clip này sang clip kia như một video dài. Tốc độ 1x, 2x, 4x, 8x, 16x.
+  - Thanh thời gian: kéo để tua, bấm vào một điểm để nhảy tới đó, cuộn chuột (trên điện thoại:
+    chụm 2 ngón) để phóng to / thu nhỏ. Phần màu xanh là khoảng thời gian có video.
+  - Khi xem ngày hôm nay, app tự tìm clip mới mỗi 30 giây; nút "Mới nhất" nhảy tới đoạn mới nhất.
+    Video chậm hơn thực tế đúng bằng thời gian ESP32 ghi và tải clip lên.
+  - Nút máy ảnh (phím S): lưu ảnh PNG có ghi ngày giờ. Nút tải về: lưu clip đang xem.
+  - Phím tắt: Space phát/dừng · mũi tên trái/phải 10 giây · Shift + mũi tên 1 phút ·
+    phím 1-5 đổi tốc độ · F toàn màn hình · N / P clip sau / clip trước.
+  - Đăng xuất: bấm tên tài khoản ở góc trên, hoặc nút Đăng xuất trong Cài đặt.
+
+
+XEM TRÊN ĐIỆN THOẠI HOẶC MÁY KHÁC
+---------------------------------
+Microsoft chỉ cho đăng nhập từ địa chỉ https (hoặc localhost trên chính máy đó), nên cần đưa
+file index.html lên một chỗ có https, ví dụ:
+  - GitHub Pages (miễn phí): tạo repository, tải index.html lên, bật Settings > Pages.
+    Địa chỉ có dạng https://<tên-tài-khoản>.github.io/<tên-repo>/
+  - Azure Static Web Apps, hoặc máy chủ web nội bộ của công ty có https.
+Sau đó thêm đúng địa chỉ đó (có dấu / ở cuối) làm Redirect URI loại "Single-page application"
+như Bước 1. Địa chỉ chính xác cần khai báo luôn hiện trong mục Cài đặt của app.
+File index.html không chứa mật khẩu hay khoá bí mật: ai mở trang cũng phải đăng nhập tài khoản
+công ty và chỉ xem được thư mục mà tài khoản đó có quyền.
+
+
+LỖI THƯỜNG GẶP
+--------------
+  AADSTS50011     Redirect URI chưa khai báo, hoặc sai một ký tự (kể cả dấu / ở cuối).
+  AADSTS9002326   Redirect URI đang là loại "Web". Xoá đi, khai báo lại loại "Single-page application".
+  AADSTS65001 / AADSTS90094
+                  Chưa được cấp quyền Files.Read. Nhờ quản trị viên bấm "Grant admin consent".
+  AADSTS700016    Sai Client ID hoặc Tenant.
+  Không thấy thư mục camera / báo không có quyền
+                  Kiểm tra "Thư mục gốc" trong Cài đặt. Nếu app chỉ có quyền Files.ReadWrite.AppFolder
+                  thì ghi  approot  ở Thư mục gốc và  Files.ReadWrite.AppFolder  ở Quyền.
+  Báo "không giải mã được video"
+                  Camera có thể đang nén H.265. Dùng Chrome/Edge bản mới, hoặc chuyển luồng camera
+                  mà ESP32 ghi sang H.264 trong cài đặt camera Imou.
+  Mỗi ngày phải đăng nhập lại
+                  Bình thường: với web app, Microsoft chỉ giữ phiên đăng nhập 24 giờ. Bấm Đăng nhập lại,
+                  thường không phải gõ mật khẩu. App sẽ quay lại đúng camera, ngày và thời điểm đang xem.
