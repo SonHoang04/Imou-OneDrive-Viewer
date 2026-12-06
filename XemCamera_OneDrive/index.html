@@ -441,7 +441,8 @@ const Drive = {
   async refreshUrls(clips, depth = 0) {
     for (let i = 0; i < clips.length; i += 20) {
       const chunk = clips.slice(i, i + 20);
-      const path = (c) => `${this.base()}/items/${c.id}?$select=id,@microsoft.graph.downloadUrl`;
+      // Graph không còn trả downloadUrl với $select=id,@microsoft.graph.downloadUrl; dùng content.downloadUrl
+      const path = (c) => `${this.base()}/items/${c.id}?$select=id,content.downloadUrl`;
       let j;
       try {
         j = await graph('/$batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: chunk.map((c, k) => ({ id: String(k), method: 'GET', url: path(c) })) }) });
