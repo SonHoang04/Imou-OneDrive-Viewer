@@ -49,6 +49,7 @@ main{max-width:1180px;margin:0 auto;padding:12px 14px 24px}
 .speed button{height:34px;min-width:44px;border:0;background:var(--panel2);cursor:pointer;padding:0 8px}
 .speed button+button{border-left:1px solid var(--line)}
 .speed button.on{background:var(--accent);color:#fff}
+#bMute.on{background:var(--accent);border-color:var(--accent);color:#fff}
 #tlwrap{position:relative;background:#12151b;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 #tl{display:block;width:100%;height:86px;touch-action:none;cursor:grab}
 #tl.drag{cursor:grabbing}
@@ -128,6 +129,7 @@ dialog h2{margin:0 0 6px;font-size:18px}
     </div>
     <div class="flex1"></div>
     <div class="grp">
+      <button id="bMute" class="btn icon" title="Bật tiếng (M)" aria-pressed="false"></button>
       <button id="bSnap" class="btn icon" title="Chụp ảnh (S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
       <button id="bDl" class="btn icon" title="Tải clip đang xem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
       <button id="bFs" class="btn icon" title="Toàn màn hình (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
@@ -140,7 +142,7 @@ dialog h2{margin:0 0 6px;font-size:18px}
     <button id="zOut" class="btn icon" title="Thu nhỏ thanh thời gian">−</button><span id="zoomLbl"></span><button id="zIn" class="btn icon" title="Phóng to thanh thời gian">+</button>
   </div>
   <p class="help hide-sm">Kéo thanh thời gian để tua, bấm vào một điểm để nhảy tới đó, cuộn chuột (hoặc chụm 2 ngón) để phóng to/thu nhỏ.
-  Phím tắt: <kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> 10 giây · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 phút · <kbd>1</kbd>–<kbd>5</kbd> tốc độ · <kbd>S</kbd> chụp ảnh · <kbd>F</kbd> toàn màn hình</p>
+  Phím tắt: <kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> 10 giây · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 phút · <kbd>1</kbd>–<kbd>5</kbd> tốc độ · <kbd>S</kbd> chụp ảnh · <kbd>M</kbd> bật/tắt tiếng · <kbd>F</kbd> toàn màn hình</p>
 </main>
 
 <div id="login">
@@ -190,7 +192,7 @@ const REFRESH_MS = 30000;                  // chu kỳ tìm clip mới khi đang
 const POOL = 4;                            // số thẻ video nạp trước để chuyển clip liền mạch
 const GRAPH = window.CAM_GRAPH_BASE || 'https://graph.microsoft.com/v1.0';
 const LOGIN = window.CAM_LOGIN_BASE || 'https://login.microsoftonline.com';
-const K = { set: 'camviewer.settings', auth: 'camviewer.auth', pkce: 'camviewer.pkce', last: 'camviewer.last', resume: 'camviewer.resume' };
+const K = { set: 'camviewer.settings', auth: 'camviewer.auth', pkce: 'camviewer.pkce', last: 'camviewer.last', resume: 'camviewer.resume', sound: 'camviewer.sound' };
 
 /* ----------------------------- tiện ích ----------------------------- */
 const $ = (s) => document.querySelector(s);
@@ -552,6 +554,7 @@ class Player {
     this.slots = []; this.active = null; this.visible = null; this.seq = 0; this.atEnd = false;
     this.transitioning = false; this.target = null; this.errRun = 0; this.lastT = -1; this.lastMove = 0; this.offset = 0;
     this.on = {};
+    this.muted = true;   // trình duyệt chỉ cho tự phát khi tắt tiếng; người xem bấm nút loa để bật
     for (let k = 0; k < POOL; k++) {
       const v = document.createElement('video');
       v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto';
@@ -712,7 +715,15 @@ class Player {
     return c ? c.t + (s.v.currentTime || 0) * 1000 : this.target;
   }
   currentClip() { const s = this.visible || this.active; return s ? this.clips[s.idx] || null : null; }
-  safePlay(v) { const p = v.play(); if (p && p.catch) p.catch((e) => { if (e.name === 'NotAllowedError') { this.playing = false; this.emit('state'); } }); }
+  setMuted(m) { this.muted = m; for (const s of this.slots) { s.v.muted = m; s.v.defaultMuted = m; } this.emit('mute'); }
+  safePlay(v) {
+    const p = v.play();
+    if (p && p.catch) p.catch((e) => {
+      if (e.name !== 'NotAllowedError') return;
+      if (!this.muted) { this.setMuted(true); this.emit('autoMuted'); if (this.playing && v === this.visible?.v) this.safePlay(v); return; }
+      this.playing = false; this.emit('state');
+    });
+  }
   play() {
     if (!this.clips.length) return;
     this.playing = true;
@@ -828,7 +839,9 @@ class Timeline {
 
 /* ------------------------------- ứng dụng ------------------------------- */
 const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15L19.5 12z"/></svg>';
-const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const ICON_MUTED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+const ICON_PAUSE ='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 const source = new Source();
 const player = new Player($('#stage'), source);
 const timeline = new Timeline($('#tl'), {
@@ -871,6 +884,7 @@ const App = {
     $('#bPrevClip').addEventListener('click', () => { if (player.cur > 0) player.go(player.cur - 1, 0); });
     $('#bNextClip').addEventListener('click', () => { if (player.cur + 1 < player.clips.length) player.go(player.cur + 1, 0); });
     $('#speed').addEventListener('click', (e) => { const r = e.target.closest('button')?.dataset.r; if (r) this.setRate(Number(r)); });
+    $('#bMute').addEventListener('click', () => this.toggleMute());
     $('#bSnap').addEventListener('click', () => this.snapshot());
     $('#bDl').addEventListener('click', () => this.downloadClip());
     $('#bFs').addEventListener('click', () => this.fullscreen());
@@ -887,6 +901,7 @@ const App = {
       else if (/^[1-5]$/.test(e.key)) this.setRate([1, 2, 4, 8, 16][Number(e.key) - 1]);
       else if (/^[fF]$/.test(e.key)) this.fullscreen();
       else if (/^[sS]$/.test(e.key)) this.snapshot();
+      else if (/^[mM]$/.test(e.key)) this.toggleMute();
       else if (/^[nN]$/.test(e.key)) $('#bNextClip').click();
       else if (/^[pP]$/.test(e.key)) $('#bPrevClip').click();
     });
@@ -896,6 +911,10 @@ const App = {
     $('#sReset').addEventListener('click', () => { const c = CONFIG; $('#sClient').value = c.clientId; $('#sTenant').value = c.tenant; $('#sRoot').value = c.rootPath; $('#sScopes').value = c.scopes; $('#sDrive').value = c.driveId; });
     $('#copyRedirect').addEventListener('click', () => { const i = $('#sRedirect'); i.select(); navigator.clipboard?.writeText(i.value).then(() => toast('Đã sao chép Redirect URI'), () => document.execCommand('copy')); });
     player.on.state = () => this.renderPlay();
+    player.on.mute = () => this.renderMute();
+    player.on.autoMuted = () => toast('Trình duyệt chặn tự phát có tiếng. Bấm nút loa để bật tiếng.');
+    try { if (localStorage.getItem(K.sound) === '1') player.setMuted(false); } catch {}
+    this.renderMute();
     player.on.busy = (b) => { this.busyPlayer = b; this.renderBusy(); };
     player.on.dur = () => { this.spansDirty = true; };
     player.on.end = () => { this.renderPlay(); if (this.liveTimer) { toast('Đang chờ clip mới…'); this.edgePoll(); } else toast('Đã hết video của ngày này'); };
@@ -937,6 +956,18 @@ const App = {
   message(text) { const m = $('#msg'); m.textContent = text || ''; m.style.display = text ? 'flex' : 'none'; },
   renderBusy() { $('#spin').style.display = this.busyApp || this.busyPlayer ? 'block' : 'none'; },
   setBusy(b) { this.busyApp = b; this.renderBusy(); },
+  toggleMute() {
+    player.setMuted(!player.muted);
+    try { localStorage.setItem(K.sound, player.muted ? '0' : '1'); } catch {}
+    if (!player.muted && player.rate > 4) toast('Ở tốc độ trên 4x trình duyệt không phát tiếng');
+  },
+  renderMute() {
+    const b = $('#bMute'), m = player.muted;
+    b.innerHTML = m ? ICON_MUTED : ICON_SOUND;
+    b.title = m ? 'Bật tiếng (M)' : 'Tắt tiếng (M)';
+    b.setAttribute('aria-pressed', String(!m));
+    b.classList.toggle('on', !m);
+  },
   renderPlay() {
     const playing = player.playing;
     $('#bPlay').innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
