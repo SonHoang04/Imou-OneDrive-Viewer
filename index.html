@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1014">
+<title>Xem lại camera · OneDrive</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b9bff' stroke-width='2'%3E%3Cpolygon points='23 7 16 12 23 17 23 7'/%3E%3Crect x='1' y='5' width='15' height='14' rx='2'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0e1014;--panel:#161a21;--panel2:#1d222c;--line:#272d39;--text:#e7eaf0;--muted:#8c95a7;--accent:#2f7ff5;--accent2:#5b9bff;--warn:#ff8a00;--ok:#3ccf7a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:600;display:flex;align-items:center;gap:8px;margin-right:auto;white-space:nowrap}
+.brand svg{width:22px;height:22px;color:var(--accent2)}
+.sel,.btn{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 10px}
+.sel{max-width:220px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;min-width:36px;white-space:nowrap}
+.btn:hover{border-color:#3b4354}
+.btn.icon{padding:0;width:36px}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.datenav{display:flex;gap:4px}
+.brk{display:none}
+#acct{max-width:190px;overflow:hidden;text-overflow:ellipsis}
+main{max-width:1180px;margin:0 auto;padding:12px 14px 24px}
+#stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#stage:fullscreen{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh}
+.vslot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;background:#000}
+.vslot.on{opacity:1;z-index:1}
+.ov{position:absolute;z-index:3;pointer-events:none}
+#clock{left:10px;bottom:10px;background:rgba(0,0,0,.55);padding:4px 10px 5px;border-radius:8px}
+#clock .t{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px;line-height:1.15}
+#clock .d{font-size:12px;color:#d3d8e1}
+#badges{right:12px;top:12px;display:flex;gap:6px}
+.badge{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.16);padding:2px 9px;border-radius:999px;font-size:12px}
+.badge.live{color:var(--ok)}
+#msg{inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#d3d8e1;font-size:15px;white-space:pre-line}
+#spin{left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#bigplay{left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center}
+#bigplay svg{width:30px;height:30px;margin-left:4px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.grp{display:flex;gap:4px;align-items:center}
+.flex1{flex:1}
+.speed{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.speed button{height:34px;min-width:44px;border:0;background:var(--panel2);cursor:pointer;padding:0 8px}
+.speed button+button{border-left:1px solid var(--line)}
+.speed button.on{background:var(--accent);color:#fff}
+#tlwrap{position:relative;background:#12151b;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#tl{display:block;width:100%;height:86px;touch-action:none;cursor:grab}
+#tl.drag{cursor:grabbing}
+#tlbubble{position:absolute;left:50%;top:2px;transform:translateX(-50%);background:var(--warn);color:#111;font-weight:600;font-size:12px;padding:1px 7px;border-radius:6px;display:none;font-variant-numeric:tabular-nums;pointer-events:none}
+.tlbar{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--muted);font-size:13px}
+#zoomLbl{min-width:58px;text-align:center}
+.help{color:var(--muted);font-size:12.5px;margin:14px 0 0}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px}
+#login{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
+.card{width:min(500px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}
+.card h1{font-size:20px;margin:0 0 6px}
+.card p{color:var(--muted);margin:6px 0 14px}
+.err{color:#ffc2c2;background:rgba(255,91,91,.1);border:1px solid rgba(255,91,91,.35);padding:10px 12px;border-radius:8px;margin:10px 0;white-space:pre-wrap;word-break:break-word}
+.row-end{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);width:min(580px,94vw);padding:0}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog form{padding:20px}
+dialog h2{margin:0 0 6px;font-size:18px}
+.field{margin:11px 0}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input{width:100%;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 10px}
+.field small{color:var(--muted);font-size:12px}
+.copyrow{display:flex;gap:6px}
+.copyrow input{flex:1}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#toast div{background:#2a303c;border:1px solid #3b4354;padding:8px 14px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.4);max-width:90vw}
+@media (max-width:720px){
+  header{padding:8px 10px;gap:6px}
+  .brand span{display:none}
+  .brand{order:1;margin-right:0} #cam{order:2;flex:1;min-width:0;max-width:none} #settingsBtn{order:3}
+  .brk{display:block;order:4;flex-basis:100%;height:0} .datenav{order:5;flex:1;min-width:0} #latest{order:6}
+  #day{flex:1;min-width:0;max-width:none} #acct{display:none!important}
+  main{padding:8px 8px 20px}
+  #stage{border-radius:8px}
+  #clock .t{font-size:17px}
+  #clock{left:6px;bottom:6px;padding:3px 8px}
+  .hide-sm{display:none!important}
+  .controls{gap:6px}
+  .speed button{min-width:38px;padding:0 4px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span>Xem lại camera</span></div>
+  <select id="cam" class="sel" title="Camera"></select>
+  <div class="datenav">
+    <button id="prevDay" class="btn icon" title="Ngày trước"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <select id="day" class="sel" title="Ngày"></select>
+    <button id="nextDay" class="btn icon" title="Ngày sau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+  </div>
+  <button id="latest" class="btn" title="Đến đoạn mới nhất"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6l8 6-8 6zM12.5 6l8 6-8 6z"/></svg><span class="hide-sm">Mới nhất</span></button>
+  <button id="settingsBtn" class="btn icon" title="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></button>
+  <button id="acct" class="btn" title="Tài khoản" hidden></button>
+  <div class="brk"></div>
+</header>
+
+<main>
+  <div id="stage">
+    <div id="clock" class="ov"><div class="t">--:--:--</div><div class="d"></div></div>
+    <div id="badges" class="ov"><span id="rateBadge" class="badge" hidden></span><span id="liveBadge" class="badge live" hidden>● Tự cập nhật</span></div>
+    <div id="msg" class="ov"></div>
+    <div id="spin" class="ov"></div>
+    <div id="bigplay" class="ov"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15L19.5 12z"/></svg></div>
+  </div>
+
+  <div class="controls">
+    <div class="grp">
+      <button id="bPrevClip" class="btn icon" title="Clip trước (P)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2.2v12H6zM9.5 12L18 18V6z"/></svg></button>
+      <button id="bBack" class="btn" title="Lùi 10 giây (←)">−10s</button>
+      <button id="bPlay" class="btn icon primary" title="Phát / Dừng (Space)"></button>
+      <button id="bFwd" class="btn" title="Tới 10 giây (→)">+10s</button>
+      <button id="bNextClip" class="btn icon" title="Clip sau (N)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.8 6H18v12h-2.2zM6 18l8.5-6L6 6z"/></svg></button>
+    </div>
+    <div class="speed" id="speed" title="Tốc độ phát (phím 1–5)">
+      <button data-r="1" class="on">1x</button><button data-r="2">2x</button><button data-r="4">4x</button><button data-r="8">8x</button><button data-r="16">16x</button>
+    </div>
+    <div class="flex1"></div>
+    <div class="grp">
+      <button id="bSnap" class="btn icon" title="Chụp ảnh (S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <button id="bDl" class="btn icon" title="Tải clip đang xem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+      <button id="bFs" class="btn icon" title="Toàn màn hình (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+    </div>
+  </div>
+
+  <div id="tlwrap"><canvas id="tl"></canvas><div id="tlbubble"></div></div>
+  <div class="tlbar">
+    <span id="info"></span><span class="flex1"></span>
+    <button id="zOut" class="btn icon" title="Thu nhỏ thanh thời gian">−</button><span id="zoomLbl"></span><button id="zIn" class="btn icon" title="Phóng to thanh thời gian">+</button>
+  </div>
+  <p class="help hide-sm">Kéo thanh thời gian để tua, bấm vào một điểm để nhảy tới đó, cuộn chuột (hoặc chụm 2 ngón) để phóng to/thu nhỏ.
+  Phím tắt: <kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> 10 giây · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 phút · <kbd>1</kbd>–<kbd>5</kbd> tốc độ · <kbd>S</kbd> chụp ảnh · <kbd>F</kbd> toàn màn hình</p>
+</main>
+
+<div id="login">
+  <div class="card">
+    <h1>Xem lại camera trên OneDrive</h1>
+    <p id="loginText"></p>
+    <div id="loginErr" class="err" hidden></div>
+    <div class="row-end" style="justify-content:flex-start">
+      <button id="loginBtn" class="btn primary">Đăng nhập Microsoft</button>
+      <button id="loginSettings" class="btn">Cài đặt</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <form id="setForm">
+    <h2>Cài đặt</h2>
+    <div class="field"><label for="sClient">Client ID (Application ID của app trên Microsoft Entra ID)</label><input id="sClient" placeholder="vd: 1a2b3c4d-1234-5678-9abc-def012345678" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label for="sTenant">Tenant</label><input id="sTenant" spellcheck="false"><small>Tên miền hoặc Tenant ID của công ty.</small></div>
+    <div class="field"><label for="sRoot">Thư mục gốc trên OneDrive</label><input id="sRoot" spellcheck="false"><small>Thư mục chứa các thư mục camera. Ghi <b>approot</b> nếu app chỉ có quyền Files.ReadWrite.AppFolder.</small></div>
+    <div class="field"><label for="sScopes">Quyền (scope)</label><input id="sScopes" spellcheck="false"></div>
+    <div class="field"><label for="sDrive">Drive ID</label><input id="sDrive" spellcheck="false" placeholder="để trống = OneDrive của người đăng nhập"></div>
+    <div class="field"><label for="sRedirect">Redirect URI cần khai báo trong app (loại Single-page application)</label><div class="copyrow"><input id="sRedirect" readonly><button type="button" id="copyRedirect" class="btn">Sao chép</button></div></div>
+    <div class="row-end">
+      <button type="button" id="sLogout" class="btn" style="margin-right:auto" hidden>Đăng xuất</button>
+      <button type="button" id="sReset" class="btn">Mặc định</button>
+      <button type="button" id="sClose" class="btn">Đóng</button>
+      <button type="submit" id="sSave" class="btn primary">Lưu</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   CẤU HÌNH — có thể sửa ở đây, hoặc bấm nút Cài đặt trên giao diện
+   ===================================================================== */
+const CONFIG = {
+  clientId: '',                            // Application (client) ID của app trên Microsoft Entra ID
+  tenant: 'vnhondaplus.onmicrosoft.com',   // tên miền hoặc Tenant ID của công ty
+  rootPath: '/Apps/ESP32-Imou-OneDrive',   // thư mục chứa các thư mục camera ("approot" nếu app chỉ có quyền AppFolder)
+  scopes: 'Files.Read',                    // quyền Microsoft Graph xin khi đăng nhập
+  driveId: '',                             // để trống = OneDrive của người đăng nhập
+};
+const REFRESH_MS = 30000;                  // chu kỳ tìm clip mới khi đang xem ngày hôm nay
+const POOL = 4;                            // số thẻ video nạp trước để chuyển clip liền mạch
+const GRAPH = window.CAM_GRAPH_BASE || 'https://graph.microsoft.com/v1.0';
+const LOGIN = window.CAM_LOGIN_BASE || 'https://login.microsoftonline.com';
+const K = { set: 'camviewer.settings', auth: 'camviewer.auth', pkce: 'camviewer.pkce', last: 'camviewer.last', resume: 'camviewer.resume' };
+
+/* ----------------------------- tiện ích ----------------------------- */
+const $ = (s) => document.querySelector(s);
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const settings = () => Object.assign({}, CONFIG, LS.get(K.set, {}));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pad2 = (n) => String(n).padStart(2, '0');
+const fmtTime = (ms) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; };
+const fmtHM = (ms) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const fmtDate = (ms) => { const d = new Date(ms); return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`; };
+const localKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const fmtBytes = (b) => (b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : (b / 1e6).toFixed(1) + ' MB');
+function toast(text, ms = 3500) {
+  const box = $('#toast');
+  while (box.children.length > 2) box.firstChild.remove();
+  const el = document.createElement('div'); el.textContent = text; box.appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+// Tên file kiểu imou4_cam01_20261206T024645Z_xxxx.mp4 -> thời điểm bắt đầu (ms). Có "Z" = giờ UTC.
+function parseClipTime(name) {
+  const m = name.match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)/);
+  if (!m) return null;
+  const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number);
+  return m[7] ? Date.UTC(y, mo - 1, d, h, mi, s) : new Date(y, mo - 1, d, h, mi, s).getTime();
+}
+// Ước lượng độ dài clip từ khoảng cách giữa các clip; độ dài thật cập nhật khi clip được nạp.
+function estimateDurations(clips) {
+  const gaps = [];
+  for (let i = 0; i + 1 < clips.length; i++) { const g = (clips[i + 1].t - clips[i].t) / 1000; if (g > 0 && g < 60) gaps.push(g); }
+  gaps.sort((a, b) => a - b);
+  const typical = Math.min(Math.max(gaps.length ? gaps[gaps.length >> 1] : 8, 2), 30);
+  for (let i = 0; i < clips.length; i++) {
+    const c = clips[i];
+    if (c.realDur) { c.dur = c.realDur; continue; }
+    const g = i + 1 < clips.length ? (clips[i + 1].t - c.t) / 1000 : typical;
+    c.dur = Math.max(1, Math.min(g > 0 ? g : typical, typical * 1.15));
+  }
+}
+function buildSpans(clips) {
+  const out = [];
+  for (const c of clips) {
+    const s = c.t, e = c.t + (c.dur || 8) * 1000, last = out[out.length - 1];
+    if (last && s <= last.end + 15000) last.end = Math.max(last.end, e); else out.push({ start: s, end: e });
+  }
+  return out;
+}
+// Các thư mục ngày (yyyymmdd) có thể chứa clip của một ngày theo giờ máy (thư mục đặt theo ngày UTC hoặc ngày địa phương đều được).
+function folderKeysForDay(start, end) {
+  const u = (d) => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}`;
+  const l = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+  return [...new Set([u(new Date(start)), u(new Date(end - 1)), l(new Date(start))])];
+}
+function b64url(buf) {
+  let s = ''; for (const x of new Uint8Array(buf)) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+const randomString = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+function decodeIdToken(t) {
+  try {
+    const p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const o = JSON.parse(decodeURIComponent(atob(p).split('').map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
+    return { name: o.name || '', username: o.preferred_username || o.upn || o.email || '' };
+  } catch { return null; }
+}
+class NeedLogin extends Error { constructor(m) { super(m || 'Cần đăng nhập'); this.name = 'NeedLogin'; } }
+class AuthError extends Error { constructor(code, desc) { super(code + (desc ? ': ' + desc : '')); this.code = code || ''; this.desc = desc || ''; } }
+
+/* ------------------ đăng nhập Microsoft (OAuth 2.0 + PKCE) ------------------ */
+const Auth = {
+  redirectUri() { return location.origin + location.pathname.replace(/index\.html?$/i, ''); },
+  data() { return LS.get(K.auth, null); },
+  save(d) { LS.set(K.auth, d); },
+  clear() { LS.del(K.auth); },
+  authority() { return `${LOGIN}/${encodeURIComponent(settings().tenant || 'organizations')}/oauth2/v2.0`; },
+  scope() { return `${settings().scopes} offline_access openid profile`.replace(/\s+/g, ' ').trim(); },
+  async login() {
+    const s = settings();
+    if (!s.clientId) throw new Error('Chưa nhập Client ID trong Cài đặt.');
+    if (!window.crypto || !crypto.subtle) throw new Error('Trình duyệt chặn mã hoá vì trang không chạy qua https hoặc http://localhost.');
+    const verifier = randomString(48);
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    const state = randomString(18);
+    sessionStorage.setItem(K.pkce, JSON.stringify({ verifier, state, redirectUri: this.redirectUri() }));
+    const p = new URLSearchParams({
+      client_id: s.clientId, response_type: 'code', redirect_uri: this.redirectUri(), response_mode: 'query',
+      scope: this.scope(), state, code_challenge: challenge, code_challenge_method: 'S256',
+    });
+    const hint = this.data()?.account?.username;
+    if (hint) p.set('login_hint', hint);
+    location.assign(`${this.authority()}/authorize?${p}`);
+  },
+  async handleRedirect() {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('code') && !q.has('error')) return false;
+    history.replaceState(null, '', this.redirectUri());
+    let saved = null; try { saved = JSON.parse(sessionStorage.getItem(K.pkce) || 'null'); } catch {}
+    sessionStorage.removeItem(K.pkce);
+    if (q.has('error')) throw new AuthError(q.get('error'), q.get('error_description'));
+    if (!saved || saved.state !== q.get('state')) throw new Error('Phiên đăng nhập không khớp (state). Hãy bấm Đăng nhập lại.');
+    await this.tokenRequest({
+      client_id: settings().clientId, grant_type: 'authorization_code', code: q.get('code'),
+      redirect_uri: saved.redirectUri, code_verifier: saved.verifier, scope: this.scope(),
+    });
+    return true;
+  },
+  async tokenRequest(params) {
+    let res, j = {};
+    try {
+      res = await fetch(`${this.authority()}/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params) });
+      j = await res.json().catch(() => ({}));
+    } catch (e) { throw new Error('Không kết nối được máy chủ đăng nhập Microsoft. Kiểm tra mạng.'); }
+    if (!res.ok || !j.access_token) throw new AuthError(j.error || 'HTTP ' + res.status, j.error_description || '');
+    const old = this.data() || {};
+    const d = {
+      access: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000,
+      refresh: j.refresh_token || old.refresh, account: decodeIdToken(j.id_token || '') || old.account || null,
+    };
+    this.save(d);
+    return d;
+  },
+  async token(force = false) {
+    const d = this.data();
+    if (!d) throw new NeedLogin();
+    if (!force && d.access && d.exp - Date.now() > 120000) return d.access;
+    if (!d.refresh) throw new NeedLogin();
+    if (!this._p) {
+      this._p = this.tokenRequest({ client_id: settings().clientId, grant_type: 'refresh_token', refresh_token: d.refresh, scope: this.scope() })
+        .finally(() => { this._p = null; });
+    }
+    try { return (await this._p).access; } catch (e) {
+      if (e instanceof AuthError && /invalid_grant|interaction_required|login_required|consent_required/.test(e.code)) {
+        this.save({ account: d.account }); throw new NeedLogin();
+      }
+      throw e;
+    }
+  },
+  account() { return this.data()?.account || null; },
+};
+function authMessage(e) {
+  const t = `${e.code} ${e.desc}`;
+  if (/AADSTS50011/.test(t)) return `Redirect URI chưa khai báo đúng. Hãy thêm đúng địa chỉ sau vào app trên Entra ID, loại "Single-page application":\n${Auth.redirectUri()}`;
+  if (/AADSTS9002326/.test(t)) return 'Redirect URI đang khai báo loại "Web". Hãy xoá và khai báo lại với loại "Single-page application".';
+  if (/AADSTS7000218/.test(t)) return 'Microsoft yêu cầu client secret: Redirect URI phải thuộc loại "Single-page application", không phải "Web".';
+  if (/AADSTS700016|AADSTS90002|AADSTS900023|AADSTS90013/.test(t)) return 'Client ID hoặc Tenant chưa đúng. Kiểm tra lại trong Cài đặt.';
+  if (/AADSTS50194/.test(t)) return 'App đăng ký kiểu một tenant: hãy điền Tenant của công ty (vd: vnhondaplus.onmicrosoft.com).';
+  if (/AADSTS65001|AADSTS90094|AADSTS90008|consent_required/.test(t)) return `App chưa được cấp quyền ${settings().scopes}. Nhờ quản trị viên vào app trên Entra ID → API permissions → Grant admin consent.`;
+  if (/access_denied/.test(t)) return 'Bạn đã huỷ đăng nhập hoặc chưa đồng ý cấp quyền.';
+  return `Đăng nhập không thành công: ${e.code}${e.desc ? '\n' + e.desc.split(/\r?\n/)[0] : ''}`;
+}
+
+/* ------------------------- Microsoft Graph / OneDrive ------------------------- */
+async function graph(url, opts = {}, attempt = 0) {
+  const full = /^https?:/i.test(url) ? url : GRAPH + url;
+  const token = await Auth.token(!!opts.forceToken);
+  let res;
+  try {
+    res = await fetch(full, { method: opts.method || 'GET', body: opts.body, headers: Object.assign({ Authorization: 'Bearer ' + token }, opts.headers || {}) });
+  } catch (e) {
+    if (attempt < 3) { await sleep(800 * (attempt + 1)); return graph(url, opts, attempt + 1); }
+    throw new Error('Mất kết nối tới Microsoft Graph. Kiểm tra mạng.');
+  }
+  if (res.status === 401 && !opts.forceToken) return graph(url, Object.assign({}, opts, { forceToken: true }), attempt + 1);
+  if ([429, 502, 503, 504].includes(res.status) && attempt < 5) {
+    const ra = Number(res.headers.get('Retry-After')) || 2 ** attempt;
+    await sleep(Math.min(ra, 30) * 1000); return graph(url, opts, attempt + 1);
+  }
+  const j = res.status === 204 ? {} : await res.json().catch(() => ({}));
+  if (!res.ok) { const err = new Error(j.error?.message || 'Microsoft Graph lỗi ' + res.status); err.status = res.status; err.code = j.error?.code; throw err; }
+  return j;
+}
+async function listAll(url) {
+  const out = [];
+  let next = url + (url.includes('?') ? '&' : '?') + '$top=999', withTop = true;
+  while (next) {
+    let j;
+    try { j = await graph(next); } catch (e) {
+      if (e.status === 400 && withTop && !out.length) { withTop = false; next = url; continue; }
+      throw e;
+    }
+    out.push(...(j.value || []));
+    next = j['@odata.nextLink'] || null;
+  }
+  return out;
+}
+const DAY_RE = /^(.*)_(\d{8})$/;
+const Drive = {
+  base() { const id = (settings().driveId || '').trim(); return id ? `/drives/${encodeURIComponent(id)}` : '/me/drive'; },
+  rootUrl() {
+    const r = (settings().rootPath || '').trim();
+    if (/^approot$/i.test(r)) return `${this.base()}/special/approot`;
+    const p = r.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+    return p ? `${this.base()}/root:/${p}:` : `${this.base()}/root`;
+  },
+  children(itemUrl, select) { return listAll(`${itemUrl}/children?$select=${select}`); },
+  // Tìm các camera: thư mục gốc -> thư mục camera -> thư mục ngày "<tiền tố>_yyyymmdd"
+  async discover() {
+    const root = this.rootUrl();
+    const folders = (await this.children(root, 'id,name,folder')).filter((x) => x.folder);
+    const cams = new Map();
+    const add = (folderName, src, items) => {
+      for (const it of items) {
+        const m = it.folder && it.name.match(DAY_RE);
+        if (!m) continue;
+        const key = folderName + '|' + m[1];
+        if (!cams.has(key)) cams.set(key, { key, folder: folderName, prefix: m[1], src, days: {} });
+        cams.get(key).days[m[2]] = { id: it.id, name: it.name };
+      }
+    };
+    if (folders.some((f) => DAY_RE.test(f.name))) {
+      add((settings().rootPath || 'Camera').split('/').filter(Boolean).pop() || 'Camera', root, folders);
+    } else {
+      await Promise.all(folders.map(async (f) => {
+        const src = `${this.base()}/items/${f.id}`;
+        add(f.name, src, await this.children(src, 'id,name,folder'));
+      }));
+    }
+    const list = [...cams.values()].sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
+    const per = {}; list.forEach((c) => { per[c.folder] = (per[c.folder] || 0) + 1; });
+    list.forEach((c) => { c.label = per[c.folder] > 1 ? `${c.folder} · ${c.prefix}` : c.folder; });
+    return list;
+  },
+  async dayFolders(cam) {
+    const days = {};
+    for (const it of await this.children(cam.src, 'id,name,folder')) {
+      const m = it.folder && it.name.match(DAY_RE);
+      if (m && m[1] === cam.prefix) days[m[2]] = { id: it.id, name: it.name };
+    }
+    return days;
+  },
+  async clipsOf(folderId) {
+    const items = await this.children(`${this.base()}/items/${folderId}`, 'id,name,size,file,video');
+    const clips = [];
+    for (const it of items) {
+      if (!it.file || !/\.(mp4|m4v|mov|webm)$/i.test(it.name)) continue;
+      const t = parseClipTime(it.name);
+      if (t == null) continue;
+      const c = { id: it.id, name: it.name, size: it.size || 0, t };
+      if (it.video && it.video.duration > 300) c.realDur = it.video.duration / 1000;
+      clips.push(c);
+    }
+    return clips;
+  },
+  // Lấy link tải (tồn tại vài phút) cho nhiều clip cùng lúc bằng $batch
+  async refreshUrls(clips, depth = 0) {
+    for (let i = 0; i < clips.length; i += 20) {
+      const chunk = clips.slice(i, i + 20);
+      // Graph không còn trả downloadUrl với $select=id,@microsoft.graph.downloadUrl; dùng content.downloadUrl
+      const path = (c) => `${this.base()}/items/${c.id}?$select=id,content.downloadUrl`;
+      let j;
+      try {
+        j = await graph('/$batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: chunk.map((c, k) => ({ id: String(k), method: 'GET', url: path(c) })) }) });
+      } catch (e) {
+        if (e instanceof NeedLogin || e instanceof AuthError) throw e;
+        for (const c of chunk) { try { const r = await graph(path(c)); c.url = r['@microsoft.graph.downloadUrl']; c.urlTime = Date.now(); } catch (e2) { if (e2 instanceof NeedLogin) throw e2; if (e2.status === 404) c.bad = true; } }
+        continue;
+      }
+      const retry = [], now = Date.now();
+      for (const r of j.responses || []) {
+        const c = chunk[Number(r.id)];
+        if (!c) continue;
+        const u = r.body && r.body['@microsoft.graph.downloadUrl'];
+        if (r.status === 200 && u) { c.url = u; c.urlTime = now; }
+        else if (r.status === 429 || r.status >= 500) retry.push(c);
+        else if (r.status === 404) c.bad = true;
+      }
+      if (retry.length && depth < 3) { await sleep(1500 * (depth + 1)); await this.refreshUrls(retry, depth + 1); }
+    }
+  },
+};
+
+/* ---------------- nguồn video: tải trước vào bộ nhớ (blob) hoặc phát thẳng ---------------- */
+class Source {
+  constructor() {
+    this.mode = 'blob';            // 'blob' = tải clip về bộ nhớ (tua lại tức thì, chụp ảnh được) | 'direct' = phát thẳng link OneDrive
+    this.cache = new Map();        // id -> {url, size, used}
+    this.pending = new Map();      // id -> Promise<url>
+    this.queue = []; this.running = 0; this.maxConc = 4;
+    this.bytes = 0; this.maxBytes = 150 * 1024 * 1024;
+    this.protect = new Set(); this.okOnce = false; this.urlTTL = 100000;
+    this.onMode = null;
+  }
+  fresh(c) { return !!c.url && Date.now() - (c.urlTime || 0) < this.urlTTL; }
+  async ensureUrls(clips) { const need = clips.filter((c) => !c.bad && !this.fresh(c)); if (need.length) await Drive.refreshUrls(need); }
+  cached(c) { const e = this.cache.get(c.id); if (e) { e.used = performance.now(); return e.url; } return null; }
+  get(c, urgent = false) {
+    if (this.mode === 'direct') return this.directUrl(c);
+    const hit = this.cached(c);
+    if (hit) return Promise.resolve(hit);
+    if (this.pending.has(c.id)) {
+      if (urgent) { const k = this.queue.findIndex((j) => j.c.id === c.id); if (k > 0) this.queue.unshift(this.queue.splice(k, 1)[0]); }
+      return this.pending.get(c.id);
+    }
+    const p = new Promise((resolve, reject) => { const job = { c, resolve, reject }; if (urgent) this.queue.unshift(job); else this.queue.push(job); });
+    this.pending.set(c.id, p);
+    this.pump();
+    return p;
+  }
+  pump() {
+    while (this.running < this.maxConc && this.queue.length) {
+      const job = this.queue.shift();
+      this.running++;
+      this.fetchOne(job.c).then(job.resolve, job.reject).finally(() => { this.running--; this.pending.delete(job.c.id); this.pump(); });
+    }
+  }
+  async fetchOne(c) {
+    if (this.mode === 'direct') return this.directUrl(c);
+    await this.ensureUrls([c]);
+    if (c.bad || !c.url) throw new Error('Không lấy được link tải clip');
+    let res;
+    try { res = await fetch(c.url, { credentials: 'omit' }); } catch (e) {
+      if (!this.okOnce) { this.setMode('direct'); return this.directUrl(c); }
+      throw e;
+    }
+    if ([401, 403, 404, 410].includes(res.status)) { c.url = null; await this.ensureUrls([c]); if (!c.url) throw new Error('Clip không còn trên OneDrive'); res = await fetch(c.url, { credentials: 'omit' }); }
+    if (!res.ok) throw new Error('Tải clip lỗi ' + res.status);
+    let blob = await res.blob();
+    if (blob.type !== 'video/mp4' && /\.mp4$/i.test(c.name)) blob = new Blob([blob], { type: 'video/mp4' });
+    this.okOnce = true;
+    const url = URL.createObjectURL(blob);
+    const old = this.cache.get(c.id);
+    if (old) { URL.revokeObjectURL(old.url); this.bytes -= old.size; }
+    this.cache.set(c.id, { url, size: blob.size, used: performance.now() });
+    this.bytes += blob.size;
+    this.evict();
+    return url;
+  }
+  async directUrl(c) { await this.ensureUrls([c]); if (!c.url) throw new Error('Không lấy được link tải clip'); return c.url; }
+  setMode(m) { if (this.mode !== m) { this.mode = m; this.onMode?.(m); } }
+  prefetch(clips) {
+    clips = clips.filter((c) => !c.bad);
+    if (!clips.length) return;
+    const go = () => { if (this.mode === 'blob') for (const c of clips) if (!this.cache.has(c.id) && !this.pending.has(c.id)) this.get(c).catch(() => {}); };
+    const need = clips.filter((c) => !this.fresh(c) && !this.cache.has(c.id) && !this.pending.has(c.id));
+    if (need.length >= 2 && !this._batch) this._batch = this.ensureUrls(need).catch(() => {}).finally(() => { this._batch = null; go(); });
+    else if (!this._batch) go();
+  }
+  drop(c) { const e = this.cache.get(c.id); if (e) { URL.revokeObjectURL(e.url); this.bytes -= e.size; this.cache.delete(c.id); } }
+  evict() {
+    if (this.bytes <= this.maxBytes) return;
+    const list = [...this.cache.entries()].filter(([id]) => !this.protect.has(id)).sort((a, b) => a[1].used - b[1].used);
+    for (const [id, e] of list) { if (this.bytes <= this.maxBytes * 0.8) break; URL.revokeObjectURL(e.url); this.cache.delete(id); this.bytes -= e.size; }
+  }
+  reset() {
+    for (const j of this.queue) j.reject(new Error('reset'));
+    this.queue = []; this.pending.clear();
+    for (const e of this.cache.values()) URL.revokeObjectURL(e.url);
+    this.cache.clear(); this.bytes = 0;
+  }
+}
+
+/* ------------- trình phát: nhiều thẻ <video> luân phiên để nối clip liền mạch ------------- */
+class Player {
+  constructor(stage, source) {
+    this.source = source; this.clips = []; this.cur = -1; this.playing = false; this.rate = 1;
+    this.slots = []; this.active = null; this.visible = null; this.seq = 0; this.atEnd = false;
+    this.transitioning = false; this.target = null; this.errRun = 0; this.lastT = -1; this.lastMove = 0; this.offset = 0;
+    this.on = {};
+    for (let k = 0; k < POOL; k++) {
+      const v = document.createElement('video');
+      v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto';
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disablePictureInPicture = true;
+      v.className = 'vslot';
+      stage.insertBefore(v, stage.firstChild);
+      const s = { v, idx: -1, ready: false, err: null, gen: 0, waiters: null };
+      v.addEventListener('loadedmetadata', () => {
+        const c = this.clips[s.idx];
+        if (c && isFinite(v.duration) && v.duration > 0.3 && Math.abs((c.realDur || 0) - v.duration) > 0.05) { c.realDur = v.duration; c.dur = v.duration; this.emit('dur'); }
+      });
+      v.addEventListener('loadeddata', () => { s.ready = true; this.wake(s, true); });
+      v.addEventListener('error', () => { if (!v.getAttribute('src')) return; s.err = v.error || new Error('video error'); this.wake(s, false); if (s === this.active && !this.transitioning) this.fail(s); });
+      v.addEventListener('ended', () => { if (s === this.active && s === this.visible) this.advance(); });
+      v.addEventListener('waiting', () => { if (s === this.visible && this.playing) this.emit('busy', true); });
+      v.addEventListener('playing', () => { if (s === this.visible) { this.emit('busy', false); this.errRun = 0; } });
+      this.slots.push(s);
+    }
+  }
+  emit(name, arg) { this.on[name]?.(arg); }
+  wake(s, ok) { const w = s.waiters; s.waiters = null; w?.forEach((f) => f(ok)); }
+  waitReady(s, ms = 20000) {
+    if (s.ready) return Promise.resolve(true);
+    if (s.err) return Promise.resolve(false);
+    return new Promise((res) => { (s.waiters ||= []).push(res); setTimeout(() => res(s.ready), ms); });
+  }
+  setClips(clips) {
+    this.seq++;
+    this.clips = clips; this.cur = -1; this.atEnd = false; this.active = null; this.visible = null; this.transitioning = false; this.target = null; this.errRun = 0;
+    for (const s of this.slots) { s.gen++; s.idx = -1; s.ready = false; s.err = null; this.wake(s, false); s.v.pause(); s.v.removeAttribute('src'); s.v.load(); s.v.classList.remove('on'); }
+    this.emit('state');
+  }
+  assign(s, i) {
+    const gen = ++s.gen, c = this.clips[i];
+    s.idx = i; s.ready = false; s.err = null; this.wake(s, false);
+    s.v.removeAttribute('src'); s.v.load();
+    this.source.get(c, s === this.active).then((url) => {
+      if (s.gen !== gen) return;
+      s.v.src = url;
+      s.v.defaultPlaybackRate = this.rate; s.v.playbackRate = this.rate;
+    }).catch((err) => {
+      if (s.gen !== gen) return;
+      if (err instanceof NeedLogin || err instanceof AuthError) { this.pause(); this.emit('needLogin', err); return; }
+      s.err = err; this.wake(s, false);
+      if (s === this.active && !this.transitioning) this.fail(s);
+    });
+  }
+  isUpcoming(idx, i) { return idx > i && idx < i + POOL; }
+  fill(i) {
+    for (let k = 1; k < POOL && i + k < this.clips.length; k++) {
+      const j = i + k;
+      if (this.clips[j].bad || this.slots.some((x) => x.idx === j && !x.err)) continue;
+      const free = this.slots.find((x) => x !== this.active && x !== this.visible && !(this.isUpcoming(x.idx, i) && !x.err));
+      if (!free) break;
+      this.assign(free, j);
+    }
+  }
+  protect(i) {
+    const ids = new Set();
+    for (let j = Math.max(0, i - 3); j < Math.min(this.clips.length, i + 40); j++) ids.add(this.clips[j].id);
+    for (const s of this.slots) if (this.clips[s.idx]) ids.add(this.clips[s.idx].id);
+    this.source.protect = ids;
+  }
+  prefetch(i) {
+    const ahead = Math.ceil(6 + this.rate * 1.6);
+    this.source.prefetch(this.clips.slice(Math.max(0, i), i + ahead + 1));
+  }
+  async go(i, offset = 0) {
+    const n = this.clips.length;
+    if (!n) return;
+    i = Math.max(0, Math.min(i, n - 1));
+    while (i < n - 1 && this.clips[i].bad) i++;
+    const seq = ++this.seq;
+    this.cur = i; this.atEnd = false; this.offset = offset;
+    this.target = this.clips[i].t + offset * 1000; this.transitioning = true;
+    let s = this.slots.find((x) => x.idx === i && !x.err);
+    if (!s) {
+      s = this.slots.find((x) => x !== this.visible && !this.isUpcoming(x.idx, i)) || this.slots.find((x) => x !== this.visible);
+      this.active = s; this.assign(s, i);
+    }
+    this.active = s;
+    this.protect(i); this.prefetch(i); this.fill(i);
+    this.emit('clip', i);
+    if (!s.ready) this.emit('busy', true);
+    const ok = await this.waitReady(s);
+    if (seq !== this.seq) return;
+    if (!ok) { this.transitioning = false; this.fail(s); return; }
+    const v = s.v;
+    if (Math.abs(v.currentTime - offset) > 0.05) {
+      await new Promise((res) => {
+        const done = () => { v.removeEventListener('seeked', done); res(); };
+        v.addEventListener('seeked', done);
+        try { v.currentTime = offset; } catch { done(); }
+        setTimeout(done, 3000);
+      });
+      if (seq !== this.seq) return;
+    }
+    v.defaultPlaybackRate = this.rate; v.playbackRate = this.rate;
+    for (const x of this.slots) x.v.classList.toggle('on', x === s);
+    if (this.visible && this.visible !== s) this.visible.v.pause();
+    this.visible = s; this.transitioning = false; this.lastT = -1; this.lastMove = performance.now();
+    this.emit('busy', false);
+    if (this.playing) this.safePlay(v);
+    this.fill(i);
+    this.emit('state');
+  }
+  advance() {
+    if (this.cur + 1 < this.clips.length) this.go(this.cur + 1, 0);
+    else { this.atEnd = true; this.emit('busy', false); this.emit('end'); }
+  }
+  fail(s) {
+    if (s !== this.active) return;
+    const i = s.idx, c = this.clips[i];
+    if (!c) return;
+    const code = s.err && s.err.code;
+    if (!c.retry) {   // thử lại 1 lần với link tải mới
+      c.retry = 1; c.url = null; this.source.drop(c);
+      s.gen++; s.idx = -1; s.err = null; s.ready = false;
+      this.go(i, this.offset || 0);
+      return;
+    }
+    c.bad = true;
+    if (code === 3 || code === 4) this.errRun++;
+    if (this.errRun >= 3) {
+      this.pause(); this.emit('busy', false);
+      this.emit('fatal', 'Trình duyệt không giải mã được video này (có thể camera đang dùng chuẩn nén H.265).\nHãy dùng Chrome hoặc Edge bản mới, hoặc chuyển luồng camera sang H.264.');
+      return;
+    }
+    toast(`Bỏ qua 1 clip lỗi lúc ${fmtTime(c.t)}`);
+    if (i + 1 < this.clips.length) this.go(i + 1, 0); else { this.atEnd = true; this.emit('busy', false); }
+  }
+  append(fresh) {
+    if (!fresh.length) return;
+    const last = this.clips[this.clips.length - 1];
+    if (last && fresh[0].t < last.t) {   // clip đến không theo thứ tự: dựng lại danh sách
+      const t = this.now(), all = this.clips.concat(fresh).sort((a, b) => a.t - b.t);
+      estimateDurations(all); this.setClips(all); if (t != null) this.seekAbs(t);
+      return;
+    }
+    this.clips.push(...fresh);
+    estimateDurations(this.clips);
+    if (this.atEnd && this.playing) this.advance(); else if (this.cur >= 0) { this.fill(this.cur); this.prefetch(this.cur); }
+  }
+  seekAbs(ms) {
+    const cl = this.clips, n = cl.length;
+    if (!n) return;
+    let lo = 0, hi = n - 1, k = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (cl[mid].t <= ms) { k = mid; lo = mid + 1; } else hi = mid - 1; }
+    if (k < 0) return this.go(0, 0);
+    const c = cl[k], off = (ms - c.t) / 1000;
+    if (off < (c.dur || 8) - 0.05) return this.go(k, Math.max(0, off));
+    if (k + 1 < n) return this.go(k + 1, 0);
+    return this.go(k, Math.max(0, (c.dur || 8) - 0.5));
+  }
+  now() {
+    if (this.transitioning && this.target != null) return this.target;
+    const s = this.visible, c = s && this.clips[s.idx];
+    return c ? c.t + (s.v.currentTime || 0) * 1000 : this.target;
+  }
+  currentClip() { const s = this.visible || this.active; return s ? this.clips[s.idx] || null : null; }
+  safePlay(v) { const p = v.play(); if (p && p.catch) p.catch((e) => { if (e.name === 'NotAllowedError') { this.playing = false; this.emit('state'); } }); }
+  play() {
+    if (!this.clips.length) return;
+    this.playing = true;
+    if (this.atEnd && !this.on.isLive?.()) { this.go(0, 0); this.emit('state'); return; }
+    const s = this.visible;
+    if (s && s === this.active && !this.transitioning) {
+      if (s.v.ended) this.advance(); else this.safePlay(s.v);
+    } else if (!this.transitioning && this.cur < 0) this.go(0, 0);
+    this.emit('state');
+  }
+  pause() { this.playing = false; for (const s of this.slots) s.v.pause(); this.emit('state'); }
+  setRate(r) { this.rate = r; for (const s of this.slots) { s.v.defaultPlaybackRate = r; s.v.playbackRate = r; } if (this.cur >= 0) this.prefetch(this.cur); }
+  watchdog() {   // phòng trường hợp trình duyệt không báo "ended" ở cuối clip
+    const s = this.visible;
+    if (!s || !this.playing || s !== this.active || this.transitioning) return;
+    const v = s.v, now = performance.now();
+    if (v.currentTime !== this.lastT) { this.lastT = v.currentTime; this.lastMove = now; return; }
+    if (v.paused && !v.ended) return;
+    if (now - this.lastMove > 1200 && (v.ended || (isFinite(v.duration) && v.duration - v.currentTime < 0.35))) { this.lastMove = now; this.advance(); }
+    else if (now - this.lastMove > 20000) { this.lastMove = now; s.err = new Error('stall'); this.fail(s); }
+  }
+}
+
+/* ------------------------- thanh thời gian kiểu Imou ------------------------- */
+const ZOOMS = [2, 5, 10, 30, 60, 120, 240, 480, 720, 1440].map((m) => m * 60000);
+class Timeline {
+  constructor(canvas, cb) {
+    this.c = canvas; this.g = canvas.getContext('2d'); this.cb = cb;
+    this.center = Date.now(); this.span = 3600000; this.dayStart = 0; this.dayEnd = 0; this.spans = [];
+    this.pts = new Map(); this.drag = null; this.pinch = null; this.dirty = true;
+    canvas.addEventListener('pointerdown', (e) => this.down(e));
+    canvas.addEventListener('pointermove', (e) => this.move(e));
+    canvas.addEventListener('pointerup', (e) => this.up(e));
+    canvas.addEventListener('pointercancel', (e) => this.up(e, true));
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomBy(e.deltaY > 0 ? 1.25 : 0.8); }, { passive: false });
+    new ResizeObserver(() => { this.dirty = true; this.draw(); }).observe(canvas);
+  }
+  W() { return Math.max(1, this.c.clientWidth); }
+  mpp() { return this.span / this.W(); }
+  xToT(x) { return this.center + (x - this.W() / 2) * this.mpp(); }
+  tToX(t) { return (t - this.center) / this.mpp() + this.W() / 2; }
+  clamp(t) { return this.dayEnd > this.dayStart ? Math.min(Math.max(t, this.dayStart), this.dayEnd) : t; }
+  setDay(a, b) { this.dayStart = a; this.dayEnd = b; this.center = this.clamp(this.center); this.dirty = true; }
+  setSpans(s) { this.spans = s; this.dirty = true; }
+  setCenter(t) { if (this.drag || this.pinch) return; if (Math.abs(t - this.center) >= this.mpp() * 0.5) { this.center = this.clamp(t); this.dirty = true; } }
+  zoomBy(f) { this.setSpan(this.span * f); }
+  step(dir) {   // dir < 0: phóng to (khoảng ngắn hơn), dir > 0: thu nhỏ
+    const z = dir < 0 ? ([...ZOOMS].reverse().find((x) => x < this.span - 1) ?? ZOOMS[0])
+                      : (ZOOMS.find((x) => x > this.span + 1) ?? ZOOMS[ZOOMS.length - 1]);
+    this.setSpan(z);
+  }
+  setSpan(s) { this.span = Math.min(Math.max(s, ZOOMS[0]), ZOOMS[ZOOMS.length - 1]); this.dirty = true; this.cb.zoom?.(this.span); this.draw(); }
+  down(e) {
+    this.c.setPointerCapture(e.pointerId);
+    this.pts.set(e.pointerId, e.clientX);
+    if (this.pts.size === 2) { const [a, b] = [...this.pts.values()]; this.pinch = { d: Math.abs(a - b) || 1, s: this.span }; this.drag = null; }
+    else if (this.pts.size === 1) { this.drag = { x: e.clientX, c: this.center, moved: false }; this.c.classList.add('drag'); }
+  }
+  move(e) {
+    if (!this.pts.has(e.pointerId)) return;
+    this.pts.set(e.pointerId, e.clientX);
+    if (this.pinch && this.pts.size >= 2) { const [a, b] = [...this.pts.values()]; this.setSpan(this.pinch.s * this.pinch.d / (Math.abs(a - b) || 1)); return; }
+    if (!this.drag) return;
+    const dx = e.clientX - this.drag.x;
+    if (Math.abs(dx) > 4) this.drag.moved = true;
+    if (this.drag.moved) { this.center = this.clamp(this.drag.c - dx * this.mpp()); this.dirty = true; this.cb.dragging?.(this.center); this.draw(); }
+  }
+  up(e, cancel) {
+    if (!this.pts.has(e.pointerId)) return;
+    this.pts.delete(e.pointerId);
+    if (this.pinch) { if (this.pts.size < 2) this.pinch = null; this.drag = null; this.c.classList.remove('drag'); return; }
+    const d = this.drag; this.drag = null; this.c.classList.remove('drag'); this.cb.dragging?.(null);
+    if (!d || cancel) return;
+    if (d.moved) this.cb.seek?.(this.center);
+    else { const r = this.c.getBoundingClientRect(); const t = this.clamp(this.xToT(e.clientX - r.left)); this.center = t; this.dirty = true; this.cb.seek?.(t); }
+  }
+  draw() {
+    if (!this.dirty) return;
+    this.dirty = false;
+    const dpr = window.devicePixelRatio || 1, W = this.W(), H = this.c.clientHeight || 86;
+    if (this.c.width !== Math.round(W * dpr) || this.c.height !== Math.round(H * dpr)) { this.c.width = Math.round(W * dpr); this.c.height = Math.round(H * dpr); }
+    const g = this.g; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#12151b'; g.fillRect(0, 0, W, H);
+    const mpp = this.mpp(), left = this.xToT(0), right = this.xToT(W);
+    const barY = 30, barH = H - 42;
+    const xs = Math.max(0, this.tToX(this.dayStart)), xe = Math.min(W, this.tToX(this.dayEnd));
+    if (xe > xs) { g.fillStyle = '#1b202b'; g.fillRect(xs, barY, xe - xs, barH); }
+    g.fillStyle = '#2f7ff5';
+    for (const s of this.spans) {
+      if (s.end < left || s.start > right) continue;
+      const x1 = Math.max(0, this.tToX(s.start)), x2 = Math.min(W, this.tToX(s.end));
+      g.fillRect(x1, barY, Math.max(1.5, x2 - x1), barH);
+    }
+    const steps = [10e3, 30e3, 60e3, 2 * 60e3, 5 * 60e3, 10 * 60e3, 15 * 60e3, 30 * 60e3, 3600e3, 2 * 3600e3, 3 * 3600e3, 6 * 3600e3];
+    const minor = steps.find((s) => s / mpp >= 10) || steps[steps.length - 1];
+    const major = steps.find((s) => s / mpp >= 78) || steps[steps.length - 1];
+    const tz = -new Date(this.center).getTimezoneOffset() * 60000;
+    g.lineWidth = 1;
+    g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath();
+    for (let t = Math.ceil((left + tz) / minor) * minor - tz; t <= right; t += minor) { const x = Math.round(this.tToX(t)) + 0.5; g.moveTo(x, barY - 5); g.lineTo(x, barY); }
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.4)'; g.fillStyle = '#9aa3b5'; g.font = '11px system-ui,sans-serif'; g.textAlign = 'center'; g.beginPath();
+    for (let t = Math.ceil((left + tz) / major) * major - tz; t <= right; t += major) {
+      const x = Math.round(this.tToX(t)) + 0.5; g.moveTo(x, barY - 10); g.lineTo(x, barY);
+      if (x > 18 && x < W - 18) g.fillText(major < 60e3 ? fmtTime(t) : fmtHM(t), x, 14);
+    }
+    g.stroke();
+    const cx = Math.round(W / 2) + 0.5;
+    g.strokeStyle = '#ff8a00'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, 19); g.lineTo(cx, H); g.stroke();
+    g.fillStyle = '#ff8a00'; g.beginPath(); g.moveTo(cx - 5, 19); g.lineTo(cx + 5, 19); g.lineTo(cx, 25); g.fill();
+  }
+}
+
+/* ------------------------------- ứng dụng ------------------------------- */
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15L19.5 12z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const source = new Source();
+const player = new Player($('#stage'), source);
+const timeline = new Timeline($('#tl'), {
+  seek: (t) => App.seek(t),
+  zoom: () => App.zoomLabel(),
+  dragging: (t) => { const b = $('#tlbubble'); if (t == null) b.style.display = 'none'; else { b.textContent = fmtTime(t); b.style.display = 'block'; } },
+});
+
+const App = {
+  cams: [], cam: null, date: null, dayStart: 0, dayEnd: 0, loadSeq: 0, liveTimer: null, busyApp: false, busyPlayer: false, _last: {},
+
+  async start() {
+    this.bindUI();
+    this.zoomLabel(); this.renderPlay();
+    requestAnimationFrame(() => this.tick());
+    if (location.protocol === 'file:') { this.showLogin('Đang mở trực tiếp file index.html nên không đăng nhập được.\nHãy chạy file chay_xem_camera.bat (mở http://localhost:8765/) hoặc đưa trang lên máy chủ web.'); $('#loginBtn').disabled = true; return; }
+    try { await Auth.handleRedirect(); } catch (e) { this.showLogin(e instanceof AuthError ? authMessage(e) : e.message); return; }
+    if (!settings().clientId) { this.showLogin('', true); return; }
+    const a = Auth.data();
+    if (!a || (!a.access && !a.refresh)) { this.showLogin(); return; }
+    this.boot();
+  },
+
+  bindUI() {
+    $('#cam').addEventListener('change', (e) => this.selectCamera(e.target.value));
+    $('#day').addEventListener('change', (e) => this.loadDay(e.target.value));
+    $('#prevDay').addEventListener('click', () => this.shiftDay(1));
+    $('#nextDay').addEventListener('click', () => this.shiftDay(-1));
+    $('#latest').addEventListener('click', () => this.goLatest());
+    $('#settingsBtn').addEventListener('click', () => this.openSettings());
+    $('#loginSettings').addEventListener('click', () => this.openSettings());
+    $('#loginBtn').addEventListener('click', () => { this.saveResume(); Auth.login().catch((e) => this.showLogin(e.message)); });
+    $('#acct').addEventListener('click', () => {
+      const a = Auth.account();
+      if (confirm(`Đăng xuất ${a?.username || ''} khỏi trang này?`)) { Auth.clear(); location.reload(); }
+    });
+    $('#bPlay').addEventListener('click', () => this.togglePlay());
+    $('#bBack').addEventListener('click', () => this.seekRel(-10));
+    $('#bFwd').addEventListener('click', () => this.seekRel(10));
+    $('#bPrevClip').addEventListener('click', () => { if (player.cur > 0) player.go(player.cur - 1, 0); });
+    $('#bNextClip').addEventListener('click', () => { if (player.cur + 1 < player.clips.length) player.go(player.cur + 1, 0); });
+    $('#speed').addEventListener('click', (e) => { const r = e.target.closest('button')?.dataset.r; if (r) this.setRate(Number(r)); });
+    $('#bSnap').addEventListener('click', () => this.snapshot());
+    $('#bDl').addEventListener('click', () => this.downloadClip());
+    $('#bFs').addEventListener('click', () => this.fullscreen());
+    $('#zIn').addEventListener('click', () => timeline.step(-1));
+    $('#zOut').addEventListener('click', () => timeline.step(1));
+    const stage = $('#stage');
+    stage.addEventListener('click', () => { if (player.clips.length) this.togglePlay(); });
+    stage.addEventListener('dblclick', (e) => { e.preventDefault(); this.fullscreen(); });
+    document.addEventListener('keydown', (e) => {
+      if ($('#dlg').open || e.target.closest?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === 'Space') { e.preventDefault(); this.togglePlay(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.seekRel(e.shiftKey ? -60 : -10); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); this.seekRel(e.shiftKey ? 60 : 10); }
+      else if (/^[1-5]$/.test(e.key)) this.setRate([1, 2, 4, 8, 16][Number(e.key) - 1]);
+      else if (/^[fF]$/.test(e.key)) this.fullscreen();
+      else if (/^[sS]$/.test(e.key)) this.snapshot();
+      else if (/^[nN]$/.test(e.key)) $('#bNextClip').click();
+      else if (/^[pP]$/.test(e.key)) $('#bPrevClip').click();
+    });
+    $('#setForm').addEventListener('submit', (e) => { e.preventDefault(); this.saveSettings(); });
+    $('#sClose').addEventListener('click', () => $('#dlg').close());
+    $('#sLogout').addEventListener('click', () => { Auth.clear(); location.reload(); });
+    $('#sReset').addEventListener('click', () => { const c = CONFIG; $('#sClient').value = c.clientId; $('#sTenant').value = c.tenant; $('#sRoot').value = c.rootPath; $('#sScopes').value = c.scopes; $('#sDrive').value = c.driveId; });
+    $('#copyRedirect').addEventListener('click', () => { const i = $('#sRedirect'); i.select(); navigator.clipboard?.writeText(i.value).then(() => toast('Đã sao chép Redirect URI'), () => document.execCommand('copy')); });
+    player.on.state = () => this.renderPlay();
+    player.on.busy = (b) => { this.busyPlayer = b; this.renderBusy(); };
+    player.on.dur = () => { this.spansDirty = true; };
+    player.on.end = () => { this.renderPlay(); if (this.liveTimer) { toast('Đang chờ clip mới…'); this.edgePoll(); } else toast('Đã hết video của ngày này'); };
+    player.on.fatal = (m) => this.message(m);
+    player.on.needLogin = () => this.fail(new NeedLogin());
+    player.on.isLive = () => !!this.liveTimer;
+    source.onMode = (m) => { if (m === 'direct') { toast('Đang phát thẳng từ OneDrive (không chụp ảnh được trong chế độ này)'); this.updateInfo(); } };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.liveTimer) this.refreshNow(); });
+  },
+
+  tick() {
+    const t = player.now();
+    if (t != null) {
+      const ts = fmtTime(t), ds = `${fmtDate(t)} · ${this.cam ? this.cam.label : ''}`;
+      if (ts !== this._last.t) { $('#clock .t').textContent = ts; this._last.t = ts; }
+      if (ds !== this._last.d) { $('#clock .d').textContent = ds; this._last.d = ds; }
+      timeline.setCenter(t);
+    }
+    if (this.spansDirty && !timeline.drag) { this.spansDirty = false; timeline.setSpans(buildSpans(player.clips)); }
+    player.watchdog();
+    timeline.draw();
+    requestAnimationFrame(() => this.tick());
+  },
+
+  showLogin(msg = '', needSetup = false) {
+    $('#login').style.display = 'flex';
+    $('#loginText').textContent = needSetup
+      ? 'Lần đầu sử dụng: bấm "Cài đặt", dán Client ID của app trên Microsoft Entra ID rồi bấm Lưu (xem HUONG_DAN.txt).'
+      : 'Đăng nhập bằng tài khoản Microsoft 365 của công ty để xem video camera đã lưu trên OneDrive.';
+    $('#loginErr').hidden = !msg; $('#loginErr').textContent = msg;
+    $('#loginBtn').disabled = !settings().clientId;
+    if (needSetup) this.openSettings();
+  },
+  renderAccount() {
+    const a = Auth.account(), b = $('#acct');
+    if (!a) { b.hidden = true; return; }
+    b.hidden = false; b.textContent = a.name || a.username; b.title = `${a.username} — bấm để đăng xuất`;
+  },
+  message(text) { const m = $('#msg'); m.textContent = text || ''; m.style.display = text ? 'flex' : 'none'; },
+  renderBusy() { $('#spin').style.display = this.busyApp || this.busyPlayer ? 'block' : 'none'; },
+  setBusy(b) { this.busyApp = b; this.renderBusy(); },
+  renderPlay() {
+    const playing = player.playing;
+    $('#bPlay').innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+    $('#bigplay').style.display = !playing && player.clips.length && !$('#msg').textContent ? 'flex' : 'none';
+  },
+  saveResume() {
+    try { sessionStorage.setItem(K.resume, JSON.stringify({ cam: this.cam && this.cam.key, date: this.date, abs: player.now() })); } catch {}
+  },
+  fail(e) {
+    if (!(e instanceof NeedLogin)) console.error(e);
+    this.setBusy(false);
+    if (e instanceof NeedLogin) { this.saveResume(); player.pause(); return this.showLogin('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.'); }
+    if (e instanceof AuthError) return this.showLogin(authMessage(e));
+    let m = e.message || String(e);
+    if (e.status === 404) m = `Không tìm thấy thư mục "${settings().rootPath}" trên OneDrive.\nKiểm tra "Thư mục gốc" trong Cài đặt.`;
+    else if (e.status === 403) m = 'Không có quyền đọc thư mục này.\nKiểm tra quyền (scope) của app, hoặc ghi "approot" ở Thư mục gốc nếu app chỉ có quyền AppFolder.';
+    this.message(m);
+  },
+
+  async boot() {
+    $('#login').style.display = 'none';
+    this.renderAccount();
+    this.message('Đang đọc danh sách camera…'); this.setBusy(true);
+    try { this.cams = await Drive.discover(); } catch (e) { return this.fail(e); }
+    this.setBusy(false);
+    if (!this.cams.length) return this.message(`Không thấy thư mục camera nào trong "${settings().rootPath}".\nKiểm tra "Thư mục gốc" trong Cài đặt.`);
+    const sel = $('#cam'); sel.innerHTML = '';
+    for (const c of this.cams) sel.add(new Option(c.label, c.key));
+    let resume = null; try { resume = JSON.parse(sessionStorage.getItem(K.resume) || 'null'); } catch {}
+    sessionStorage.removeItem(K.resume);
+    const last = LS.get(K.last, {});
+    const has = (k) => k && this.cams.some((c) => c.key === k);
+    const key = has(resume?.cam) ? resume.cam : has(last.cam) ? last.cam : this.cams[0].key;
+    sel.value = key;
+    await this.selectCamera(key, resume?.date, resume?.abs);
+  },
+
+  dayOptions() {
+    const set = new Set(), today = localKey(new Date());
+    for (const k of Object.keys(this.cam.days)) {
+      const y = +k.slice(0, 4), m = +k.slice(4, 6), d = +k.slice(6, 8);
+      set.add(localKey(new Date(Date.UTC(y, m - 1, d, 0, 0, 0))));
+      set.add(localKey(new Date(Date.UTC(y, m - 1, d, 23, 59, 59))));
+      set.add(`${y}-${pad2(m)}-${pad2(d)}`);
+    }
+    const days = [...set].filter((x) => x <= today).sort().reverse();
+    const yest = localKey(new Date(Date.now() - 86400000));
+    const sel = $('#day'); sel.innerHTML = '';
+    for (const d of days) {
+      const [y, m, dd] = d.split('-');
+      sel.add(new Option(`${dd}/${m}/${y}${d === today ? ' · Hôm nay' : d === yest ? ' · Hôm qua' : ''}`, d));
+    }
+    return days;
+  },
+  async selectCamera(key, date, abs) {
+    this.cam = this.cams.find((c) => c.key === key) || this.cams[0];
+    LS.set(K.last, { cam: this.cam.key });
+    const days = this.dayOptions();
+    if (!days.length) { player.setClips([]); return this.message('Camera này chưa có video.'); }
+    const today = localKey(new Date());
+    if (!date || !days.includes(date)) date = days.includes(today) ? today : days[0];
+    await this.loadDay(date, abs);
+  },
+  shiftDay(delta) {
+    const sel = $('#day'), i = sel.selectedIndex + delta;
+    if (i >= 0 && i < sel.options.length) { sel.selectedIndex = i; this.loadDay(sel.value); }
+  },
+  async loadDay(date, abs) {
+    const seq = ++this.loadSeq;
+    this.date = date; $('#day').value = date;
+    this.stopLive(); player.pause(); player.setClips([]); source.reset();
+    const [y, m, d] = date.split('-').map(Number);
+    this.dayStart = new Date(y, m - 1, d).getTime(); this.dayEnd = new Date(y, m - 1, d + 1).getTime();
+    timeline.setDay(this.dayStart, this.dayEnd); timeline.setSpans([]);
+    $('#info').textContent = '';
+    this.message('Đang tải danh sách video…'); this.setBusy(true);
+    let all;
+    try {
+      const folders = folderKeysForDay(this.dayStart, this.dayEnd).map((k) => this.cam.days[k]).filter(Boolean);
+      all = (await Promise.all(folders.map((f) => Drive.clipsOf(f.id)))).flat();
+    } catch (e) { if (seq === this.loadSeq) this.fail(e); return; }
+    if (seq !== this.loadSeq) return;
+    this.setBusy(false);
+    const seen = new Set();
+    const clips = all.filter((c) => c.t >= this.dayStart && c.t < this.dayEnd && !seen.has(c.id) && seen.add(c.id))
+      .sort((a, b) => a.t - b.t || a.name.localeCompare(b.name));
+    estimateDurations(clips);
+    player.setClips(clips);
+    timeline.setSpans(buildSpans(clips));
+    this.updateInfo();
+    const isToday = date === localKey(new Date());
+    if (isToday) this.startLive();
+    if (!clips.length) { timeline.center = this.dayStart + 43200000; timeline.dirty = true; this.message('Không có video trong ngày này.'); this.renderPlay(); return; }
+    this.message('');
+    const target = abs != null ? abs : isToday ? Math.max(clips[clips.length - 1].t - 60000, clips[0].t) : clips[0].t;
+    timeline.center = timeline.clamp(target); timeline.dirty = true;
+    player.playing = true;
+    player.seekAbs(target);
+    this.renderPlay();
+  },
+  startLive() {
+    this.stopLive();
+    this.liveTimer = setInterval(() => this.refreshNow(), REFRESH_MS);
+    $('#liveBadge').hidden = false;
+  },
+  stopLive() { if (this.liveTimer) clearInterval(this.liveTimer); this.liveTimer = null; clearTimeout(this.edgeT); $('#liveBadge').hidden = true; },
+  edgePoll() {   // đang ở cuối và chờ clip mới: hỏi OneDrive mỗi 8 giây
+    clearTimeout(this.edgeT);
+    this.edgeT = setTimeout(async () => { if (!player.atEnd || !this.liveTimer) return; await this.refreshNow(true); if (player.atEnd) this.edgePoll(); }, 8000);
+  },
+  async refreshNow(force = false) {
+    if (this._refreshing || !this.cam || (document.hidden && !force)) return;
+    this._refreshing = true;
+    const seq = this.loadSeq;
+    try {
+      const days = await Drive.dayFolders(this.cam);
+      if (seq !== this.loadSeq) return;
+      this.cam.days = days;
+      const folders = folderKeysForDay(this.dayStart, this.dayEnd).map((k) => days[k]).filter(Boolean);
+      const lists = await Promise.all(folders.map((f) => Drive.clipsOf(f.id)));
+      if (seq !== this.loadSeq) return;
+      const known = new Set(player.clips.map((c) => c.id));
+      const fresh = lists.flat().filter((c) => !known.has(c.id) && c.t >= this.dayStart && c.t < this.dayEnd).sort((a, b) => a.t - b.t);
+      if (fresh.length) {
+        const wasEmpty = !player.clips.length;
+        player.append(fresh);
+        timeline.setSpans(buildSpans(player.clips)); this.updateInfo();
+        if (wasEmpty) { this.message(''); player.playing = true; player.seekAbs(fresh[0].t); this.renderPlay(); }
+      }
+    } catch (e) { if (e instanceof NeedLogin) this.fail(e); else console.warn('refresh', e); }
+    finally { this._refreshing = false; }
+  },
+  async goLatest() {
+    if (this.date !== localKey(new Date())) {
+      const today = localKey(new Date());
+      if ([...$('#day').options].some((o) => o.value === today)) { await this.loadDay(today); return; }
+    }
+    if (this.liveTimer) await this.refreshNow(true);
+    const cl = player.clips;
+    if (!cl.length) return;
+    player.playing = true;
+    player.seekAbs(cl[cl.length - 1].t);
+    this.renderPlay();
+  },
+  updateInfo() {
+    const cl = player.clips;
+    if (!cl.length) { $('#info').textContent = ''; return; }
+    const bytes = cl.reduce((a, c) => a + (c.size || 0), 0), last = cl[cl.length - 1];
+    let txt = `${cl.length} clip · ${fmtTime(cl[0].t)} – ${fmtTime(last.t + (last.dur || 8) * 1000)} · ${fmtBytes(bytes)}`;
+    if (source.mode === 'direct') txt += ' · phát thẳng';
+    $('#info').textContent = txt;
+  },
+  zoomLabel() { const s = timeline.span / 60000; $('#zoomLbl').textContent = s >= 60 ? `${+(s / 60).toFixed(1)} giờ` : `${Math.round(s)} phút`; },
+
+  seek(t) { if (!player.clips.length) return; player.seekAbs(t); },
+  seekRel(sec) { const t = player.now(); if (t != null) player.seekAbs(t + sec * 1000); },
+  togglePlay() { if (player.playing) player.pause(); else player.play(); },
+  setRate(r) {
+    player.setRate(r);
+    for (const b of document.querySelectorAll('#speed button')) b.classList.toggle('on', Number(b.dataset.r) === r);
+    const rb = $('#rateBadge'); rb.hidden = r === 1; rb.textContent = `${r}x`;
+  },
+  snapshot() {
+    const s = player.visible, c = player.currentClip();
+    if (!s || !c || !s.v.videoWidth) return toast('Chưa có hình để chụp');
+    const v = s.v, cv = document.createElement('canvas');
+    cv.width = v.videoWidth; cv.height = v.videoHeight;
+    const g = cv.getContext('2d');
+    g.drawImage(v, 0, 0);
+    const t = player.now(), label = `${fmtDate(t)} ${fmtTime(t)} · ${this.cam ? this.cam.label : ''}`;
+    const fs = Math.max(14, Math.round(cv.height / 24));
+    g.font = `600 ${fs}px system-ui,sans-serif`; g.textBaseline = 'bottom';
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, cv.height - fs * 1.6, g.measureText(label).width + fs, fs * 1.6);
+    g.fillStyle = '#fff'; g.fillText(label, fs / 2, cv.height - fs * 0.3);
+    try {
+      cv.toBlob((b) => {
+        if (!b) return toast('Không chụp được ảnh');
+        const d = new Date(t), a = document.createElement('a');
+        a.href = URL.createObjectURL(b);
+        a.download = `${(this.cam && this.cam.prefix) || 'camera'}_${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}.png`;
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }, 'image/png');
+    } catch (e) { toast('Không chụp được trong chế độ phát thẳng từ OneDrive'); }
+  },
+  downloadClip() {
+    const c = player.currentClip();
+    if (!c) return;
+    const u = source.cached(c);
+    if (u) { const a = document.createElement('a'); a.href = u; a.download = c.name; a.click(); }
+    else source.directUrl(c).then((x) => window.open(x, '_blank'), () => toast('Không lấy được link tải'));
+  },
+  fullscreen() {
+    const st = $('#stage');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (st.requestFullscreen) st.requestFullscreen().catch(() => {});
+    else if (st.webkitRequestFullscreen) st.webkitRequestFullscreen();
+    else toast('Trình duyệt không hỗ trợ toàn màn hình');
+  },
+
+  openSettings() {
+    const s = settings();
+    $('#sClient').value = s.clientId; $('#sTenant').value = s.tenant; $('#sRoot').value = s.rootPath;
+    $('#sScopes').value = s.scopes; $('#sDrive').value = s.driveId; $('#sRedirect').value = Auth.redirectUri();
+    const a = Auth.account(); $('#sLogout').hidden = !a; if (a) $('#sLogout').title = a.username;
+    if (!$('#dlg').open) $('#dlg').showModal();
+  },
+  saveSettings() {
+    const old = settings();
+    const s = {
+      clientId: $('#sClient').value.trim(), tenant: $('#sTenant').value.trim() || CONFIG.tenant,
+      rootPath: $('#sRoot').value.trim(), scopes: $('#sScopes').value.trim() || 'Files.Read', driveId: $('#sDrive').value.trim(),
+    };
+    if (s.clientId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.clientId)
+        && !confirm('Client ID thường có dạng 1a2b3c4d-1234-5678-9abc-def012345678. Vẫn lưu?')) return;
+    LS.set(K.set, s);
+    if (s.clientId !== old.clientId || s.tenant !== old.tenant || s.scopes !== old.scopes) Auth.clear();
+    location.reload();
+  },
+};
+
+window.camApp = { App, player, source, timeline, Auth, Drive };
+App.start();
+</script>
+</body>
+</html>
