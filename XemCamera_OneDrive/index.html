@@ -26,7 +26,7 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;
 .brk{display:none}
 #acct{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 main{max-width:1180px;margin:0 auto;padding:12px 14px 24px}
-#stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#stage{position:relative;width:100%;aspect-ratio:var(--ar,16/9);background:#000;border-radius:10px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #stage:fullscreen{border-radius:0;aspect-ratio:auto;width:100vw;height:100vh}
 #stage.zoomed{cursor:grab}
 #stage.zoomed.panning{cursor:grabbing}
@@ -34,6 +34,28 @@ main{max-width:1180px;margin:0 auto;padding:12px 14px 24px}
 #vwrap.anim{transition:transform .2s ease-out}
 .vslot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;background:#000}
 .vslot.on{opacity:1;z-index:1}
+/* lưới nhiều camera */
+#grid{position:absolute;inset:0;z-index:1;display:none;gap:2px;background:#000}
+body.grid #grid{display:grid}
+body.grid #vwrap,body.grid #vzGrp{display:none}
+body.grid #stage{touch-action:manipulation}
+.tile{position:relative;overflow:hidden;background:#000;min-width:0;min-height:0;cursor:pointer}
+.tile::after{content:'';position:absolute;inset:0;border:2px solid transparent;pointer-events:none;z-index:4}
+.tile.focus::after{border-color:var(--accent2)}
+.twrap{position:absolute;inset:0}
+.tile.off .twrap{visibility:hidden}
+.tlbl{position:absolute;left:6px;top:6px;z-index:3;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.55);padding:1px 8px;border-radius:6px;font-size:12px;pointer-events:none}
+.tile.snd .tlbl::after{content:' 🔊'}
+.tmsg{position:absolute;inset:0;z-index:2;display:none;align-items:center;justify-content:center;text-align:center;padding:10px;color:#9aa3b5;font-size:13px;white-space:pre-line;pointer-events:none}
+.tile.off .tmsg{display:flex}
+.tspin{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none;z-index:2;pointer-events:none}
+.tile.busy:not(.off) .tspin{display:block}
+.tbtn{position:absolute;right:6px;bottom:6px;z-index:3;width:30px;height:30px;padding:0;border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.8}
+.tbtn:hover{opacity:1}
+.tbtn svg{width:16px;height:16px}
+body.grid #clock{padding:2px 8px 3px}
+body.grid #clock .t{font-size:16px}
+body.grid #clock .d{font-size:11px}
 .ov{position:absolute;z-index:3;pointer-events:none}
 #clock{left:10px;bottom:10px;background:rgba(0,0,0,.55);padding:4px 10px 5px;border-radius:8px}
 #clock .t{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px;line-height:1.15}
@@ -98,6 +120,14 @@ dialog h2{margin:0 0 6px;font-size:18px}
   .hide-sm{display:none!important}
   .controls{gap:6px}
   .speed button{min-width:38px;padding:0 4px}
+  #vzLbl{min-width:44px;padding:0 6px}
+  .tlbl{font-size:11px;left:4px;top:4px;padding:1px 6px}
+  .tbtn{width:26px;height:26px;right:4px;bottom:4px}
+  body.grid #clock{left:4px;bottom:4px;padding:1px 6px}
+  body.grid #clock .t{font-size:13px}
+  body.grid #clock .d{display:none}
+  body.grid #badges{top:4px;right:4px}
+  body.grid .badge{font-size:10px;padding:1px 6px}
 }
 </style>
 </head>
@@ -119,6 +149,7 @@ dialog h2{margin:0 0 6px;font-size:18px}
 <main>
   <div id="stage">
     <div id="vwrap"></div>
+    <div id="grid"></div>
     <div id="clock" class="ov"><div class="t">--:--:--</div><div class="d"></div></div>
     <div id="badges" class="ov"><span id="vzBadge" class="badge zb" hidden title="Bấm để về cỡ gốc 1x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg><span id="vzTxt"></span><span class="x">✕</span></span><span id="rateBadge" class="badge" hidden></span><span id="liveBadge" class="badge live" hidden>● Tự cập nhật</span></div>
     <div id="msg" class="ov"></div>
@@ -138,7 +169,7 @@ dialog h2{margin:0 0 6px;font-size:18px}
       <button data-r="1" class="on">1x</button><button data-r="2">2x</button><button data-r="4">4x</button><button data-r="8">8x</button><button data-r="16">16x</button>
     </div>
     <div class="flex1"></div>
-    <div class="grp hide-sm">
+    <div class="grp" id="vzGrp">
       <button id="vzOut" class="btn icon" title="Thu nhỏ hình (−)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
       <button id="vzLbl" class="btn" title="Về cỡ gốc 1x (0)">1x</button>
       <button id="vzIn" class="btn icon" title="Phóng to hình (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></button>
@@ -158,7 +189,8 @@ dialog h2{margin:0 0 6px;font-size:18px}
   </div>
   <p class="help hide-sm">Kéo thanh thời gian để tua, bấm vào một điểm để nhảy tới đó, cuộn chuột (hoặc chụm 2 ngón) để phóng to/thu nhỏ.<br>
   Phóng to hình: cuộn chuột trên hình (hoặc chụm 2 ngón), kéo để di chuyển, trên điện thoại chạm đúp để phóng to/về 1x. Ảnh chụp lúc đang phóng to chỉ lấy phần đang thấy.<br>
-  Phím tắt: <kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> 10 giây · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 phút · <kbd>1</kbd>–<kbd>5</kbd> tốc độ · <kbd>+</kbd><kbd>−</kbd> phóng to/thu nhỏ hình · <kbd>0</kbd> về 1x · <kbd>S</kbd> chụp ảnh · <kbd>M</kbd> bật/tắt tiếng · <kbd>F</kbd> toàn màn hình</p>
+  Từ 2 camera trở lên: chọn <b>▦ Tất cả camera</b> để xem cùng lúc theo một mốc thời gian. Bấm vào một ô để chọn ô đó (tiếng, chụp ảnh, tải clip, clip trước/sau theo ô này), bấm lần nữa để phát/dừng; bấm đúp hoặc nút góc ô để xem riêng camera đó đúng thời điểm đang xem.<br>
+  Phím tắt: <kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> 10 giây · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 phút · <kbd>1</kbd>–<kbd>5</kbd> tốc độ · <kbd>+</kbd><kbd>−</kbd> phóng to/thu nhỏ hình · <kbd>0</kbd> về 1x · <kbd>S</kbd> chụp ảnh · <kbd>M</kbd> bật/tắt tiếng · <kbd>F</kbd> toàn màn hình · <kbd>G</kbd> xem lưới / xem riêng ô đang chọn</p>
 </main>
 
 <div id="login">
@@ -175,7 +207,7 @@ dialog h2{margin:0 0 6px;font-size:18px}
 
 <dialog id="dlg">
   <form id="setForm">
-    <h2>Cài đặt</h2>
+    <h2>Cài đặt <small id="appVer" style="font-size:12px;font-weight:400;color:var(--muted)"></small></h2>
     <div class="field"><label for="sClient">Client ID (Application ID của app trên Microsoft Entra ID)</label><input id="sClient" placeholder="vd: 1a2b3c4d-1234-5678-9abc-def012345678" autocomplete="off" spellcheck="false"></div>
     <div class="field"><label for="sTenant">Tenant</label><input id="sTenant" spellcheck="false"><small>Tên miền hoặc Tenant ID của công ty.</small></div>
     <div class="field"><label for="sRoot">Thư mục gốc trên OneDrive</label><input id="sRoot" spellcheck="false"><small>Thư mục chứa các thư mục camera. Ghi <b>approot</b> nếu app chỉ có quyền Files.ReadWrite.AppFolder.</small></div>
@@ -204,8 +236,13 @@ const CONFIG = {
   scopes: 'Files.Read',                    // quyền Microsoft Graph xin khi đăng nhập
   driveId: '',                             // để trống = OneDrive của người đăng nhập
 };
+const APP_VERSION = '2026-12-08 (xem nhiều camera)';
 const REFRESH_MS = 30000;                  // chu kỳ tìm clip mới khi đang xem ngày hôm nay
 const POOL = 4;                            // số thẻ video nạp trước để chuyển clip liền mạch
+const GRID_KEY = '*grid*';                 // giá trị trong ô chọn camera = xem lưới tất cả camera
+const GRID_MAX = 9;                        // lưới hiện tối đa 9 camera (3x3)
+const GRID_POOL = 3;                       // số thẻ video nạp trước cho mỗi ô của lưới
+const GAP_HOLD_MS = 1500;                  // clip sau bắt đầu trễ hơn mức này so với clip trước = có khoảng trống
 const GRAPH = window.CAM_GRAPH_BASE || 'https://graph.microsoft.com/v1.0';
 const LOGIN = window.CAM_LOGIN_BASE || 'https://login.microsoftonline.com';
 const K = { set: 'camviewer.settings', auth: 'camviewer.auth', pkce: 'camviewer.pkce', last: 'camviewer.last', resume: 'camviewer.resume', sound: 'camviewer.sound' };
@@ -232,11 +269,13 @@ function toast(text, ms = 3500) {
   setTimeout(() => el.remove(), ms);
 }
 // Tên file kiểu imou4_cam01_20261206T024645Z_xxxx.mp4 -> thời điểm bắt đầu (ms). Có "Z" = giờ UTC.
+// Firmware từ 07/12/2026 thêm mili-giây sau "Z": imou6_cam01_20261207T012345Z_250ms_xxxx.mp4,
+// lấy theo đồng hồ khung hình của camera nên các clip nối nhau khít, đồng hồ không nhảy/lặp giây.
 function parseClipTime(name) {
-  const m = name.match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)/);
+  const m = name.match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z?)(?:_(\d{3})ms_)?/);
   if (!m) return null;
-  const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number);
-  return m[7] ? Date.UTC(y, mo - 1, d, h, mi, s) : new Date(y, mo - 1, d, h, mi, s).getTime();
+  const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number), ms = m[8] ? Number(m[8]) : 0;
+  return (m[7] ? Date.UTC(y, mo - 1, d, h, mi, s) : new Date(y, mo - 1, d, h, mi, s).getTime()) + ms;
 }
 // Ước lượng độ dài clip từ khoảng cách giữa các clip; độ dài thật cập nhật khi clip được nạp.
 function estimateDurations(clips) {
@@ -569,13 +608,15 @@ class Source {
 
 /* ------------- trình phát: nhiều thẻ <video> luân phiên để nối clip liền mạch ------------- */
 class Player {
-  constructor(stage, source) {
+  constructor(stage, source, pool = POOL) {
+    this.pool = pool;
+    this.inGrid = false;   // true = một ô của lưới: đồng hồ chung quyết định lúc nào qua khoảng trống
     this.source = source; this.clips = []; this.cur = -1; this.playing = false; this.rate = 1;
     this.slots = []; this.active = null; this.visible = null; this.seq = 0; this.atEnd = false;
     this.transitioning = false; this.target = null; this.errRun = 0; this.lastT = -1; this.lastMove = 0; this.offset = 0;
     this.on = {};
     this.muted = true;   // trình duyệt chỉ cho tự phát khi tắt tiếng; người xem bấm nút loa để bật
-    for (let k = 0; k < POOL; k++) {
+    for (let k = 0; k < this.pool; k++) {
       const v = document.createElement('video');
       v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disablePictureInPicture = true;
@@ -622,9 +663,9 @@ class Player {
       if (s === this.active && !this.transitioning) this.fail(s);
     });
   }
-  isUpcoming(idx, i) { return idx > i && idx < i + POOL; }
+  isUpcoming(idx, i) { return idx > i && idx < i + this.pool; }
   fill(i) {
-    for (let k = 1; k < POOL && i + k < this.clips.length; k++) {
+    for (let k = 1; k < this.pool && i + k < this.clips.length; k++) {
       const j = i + k;
       if (this.clips[j].bad || this.slots.some((x) => x.idx === j && !x.err)) continue;
       const free = this.slots.find((x) => x !== this.active && x !== this.visible && !(this.isUpcoming(x.idx, i) && !x.err));
@@ -682,7 +723,9 @@ class Player {
     this.emit('state');
   }
   advance() {
-    if (this.cur + 1 < this.clips.length) this.go(this.cur + 1, 0);
+    const c = this.clips[this.cur], nx = this.clips[this.cur + 1];
+    // ô của lưới: clip sau cách xa thì dừng ở cuối clip này, chờ đồng hồ chung tới giờ của clip sau
+    if (nx && !(this.inGrid && c && nx.t - (c.t + (c.dur || 8) * 1000) > GAP_HOLD_MS)) this.go(this.cur + 1, 0);
     else { this.atEnd = true; this.emit('busy', false); this.emit('end'); }
   }
   fail(s) {
@@ -716,7 +759,7 @@ class Player {
     }
     this.clips.push(...fresh);
     estimateDurations(this.clips);
-    if (this.atEnd && this.playing) this.advance(); else if (this.cur >= 0) { this.fill(this.cur); this.prefetch(this.cur); }
+    if (this.atEnd && this.playing && !this.inGrid) this.advance(); else if (this.cur >= 0) { this.fill(this.cur); this.prefetch(this.cur); }
   }
   seekAbs(ms) {
     const cl = this.clips, n = cl.length;
@@ -772,7 +815,7 @@ const ZOOMS = [2, 5, 10, 30, 60, 120, 240, 480, 720, 1440].map((m) => m * 60000)
 class Timeline {
   constructor(canvas, cb) {
     this.c = canvas; this.g = canvas.getContext('2d'); this.cb = cb;
-    this.center = Date.now(); this.span = 3600000; this.dayStart = 0; this.dayEnd = 0; this.spans = [];
+    this.center = Date.now(); this.span = 3600000; this.dayStart = 0; this.dayEnd = 0; this.spans = []; this.lanes = null; this.laneFocus = 0;
     this.pts = new Map(); this.drag = null; this.pinch = null; this.dirty = true;
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
@@ -787,7 +830,8 @@ class Timeline {
   tToX(t) { return (t - this.center) / this.mpp() + this.W() / 2; }
   clamp(t) { return this.dayEnd > this.dayStart ? Math.min(Math.max(t, this.dayStart), this.dayEnd) : t; }
   setDay(a, b) { this.dayStart = a; this.dayEnd = b; this.center = this.clamp(this.center); this.dirty = true; }
-  setSpans(s) { this.spans = s; this.dirty = true; }
+  setSpans(s) { this.spans = s; this.lanes = null; this.dirty = true; }
+  setLanes(lanes, focus) { this.lanes = lanes; this.laneFocus = focus; this.dirty = true; }   // lưới: mỗi camera một làn
   setCenter(t) { if (this.drag || this.pinch) return; if (Math.abs(t - this.center) >= this.mpp() * 0.5) { this.center = this.clamp(t); this.dirty = true; } }
   zoomBy(f) { this.setSpan(this.span * f); }
   step(dir) {   // dir < 0: phóng to (khoảng ngắn hơn), dir > 0: thu nhỏ
@@ -831,12 +875,17 @@ class Timeline {
     const barY = 30, barH = H - 42;
     const xs = Math.max(0, this.tToX(this.dayStart)), xe = Math.min(W, this.tToX(this.dayEnd));
     if (xe > xs) { g.fillStyle = '#1b202b'; g.fillRect(xs, barY, xe - xs, barH); }
-    g.fillStyle = '#2f7ff5';
-    for (const s of this.spans) {
-      if (s.end < left || s.start > right) continue;
-      const x1 = Math.max(0, this.tToX(s.start)), x2 = Math.min(W, this.tToX(s.end));
-      g.fillRect(x1, barY, Math.max(1.5, x2 - x1), barH);
-    }
+    const bars = (spans, y, h) => {
+      for (const s of spans) {
+        if (s.end < left || s.start > right) continue;
+        const x1 = Math.max(0, this.tToX(s.start)), x2 = Math.min(W, this.tToX(s.end));
+        g.fillRect(x1, y, Math.max(1.5, x2 - x1), h);
+      }
+    };
+    if (this.lanes && this.lanes.length) {   // ô đang chọn đậm hơn các ô khác
+      const n = this.lanes.length, lh = barH / n;
+      this.lanes.forEach((spans, k) => { g.fillStyle = k === this.laneFocus ? '#2f7ff5' : 'rgba(47,127,245,.42)'; bars(spans, barY + k * lh, Math.max(1, lh - (n > 1 ? 1 : 0))); });
+    } else { g.fillStyle = '#2f7ff5'; bars(this.spans, barY, barH); }
     const steps = [10e3, 30e3, 60e3, 2 * 60e3, 5 * 60e3, 10 * 60e3, 15 * 60e3, 30 * 60e3, 3600e3, 2 * 3600e3, 3 * 3600e3, 6 * 3600e3];
     const minor = steps.find((s) => s / mpp >= 10) || steps[steps.length - 1];
     const major = steps.find((s) => s / mpp >= 78) || steps[steps.length - 1];
@@ -941,6 +990,7 @@ class VideoZoom {
     else g.m0 = p[0];
   }
   down(e) {
+    if (this.opts.off?.()) return;   // đang xem lưới: không phóng to hình
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest && e.target.closest('#vzBadge')) return;
     this.lastType = e.pointerType || 'mouse';
@@ -999,7 +1049,7 @@ class VideoZoom {
     this.tapTimer = setTimeout(() => { this.lastTap = null; this.opts.tap(); }, TAP_MS);
   }
   wheel(e) {
-    if (!this.opts.video() && this.s === 1) return;   // chưa có hình thì để cuộn trang bình thường
+    if (this.opts.off?.() || (!this.opts.video() && this.s === 1)) return;   // chưa có hình / đang xem lưới: để cuộn trang bình thường
     e.preventDefault();
     let dy = e.deltaY;
     if (e.deltaMode === 1) dy *= 16; else if (e.deltaMode === 2) dy *= 400;
@@ -1009,7 +1059,182 @@ class VideoZoom {
   }
 }
 
+/* --------------- xem nhiều camera cùng lúc: mọi ô chạy theo một đồng hồ chung ---------------
+   Đồng hồ chung T đi theo video của ô đang chọn (nếu ô đó có hình lúc T), không thì theo ô đầu tiên
+   có hình; ô dẫn đang tải thì cả lưới chờ. Ô khác lệch ít thì phát nhanh/chậm hơn chút cho khớp dần,
+   đi trước nhiều thì dừng chờ, lệch quá ngưỡng thì tua lại. Ô không có video lúc T thì tắt hình
+   và nạp sẵn clip kế tiếp; không ô nào có video thì T nhảy tới clip gần nhất (như xem 1 camera). */
+class Grid {
+  constructor(host, cams, cb) {
+    this.host = host; this.cb = cb;
+    this.T = null; this.playing = false; this.rate = 1; this.focus = 0; this.sound = false;
+    this.atEnd = false; this.lead = null; this.spansDirty = true;
+    host.textContent = '';
+    this.tiles = cams.slice(0, GRID_MAX).map((cam, i) => this.makeTile(cam, i));
+    this.setFocus(0);
+  }
+  makeTile(cam, i) {
+    const el = document.createElement('div');
+    el.className = 'tile'; el.dataset.i = i;
+    el.innerHTML = `<div class="twrap"></div><div class="tmsg"></div><div class="tspin"></div><div class="tlbl"></div><button type="button" class="tbtn" title="Xem riêng camera này">${ICON_EXPAND}</button>`;
+    el.querySelector('.tlbl').textContent = cam.label;
+    this.host.appendChild(el);
+    const src = new Source(); src.maxBytes = 60 * 1024 * 1024; src.maxConc = 2;
+    const p = new Player(el.querySelector('.twrap'), src, GRID_POOL);
+    p.inGrid = true;
+    const t = { cam, i, el, src, p, off: false, msg: '', lastSync: 0, lastPlay: 0, fatal: false };
+    p.on.busy = (b) => el.classList.toggle('busy', b);
+    p.on.dur = () => { this.spansDirty = true; };
+    p.on.fatal = () => { t.fatal = true; this.setOff(t, true); this.setMsg(t, 'Trình duyệt không giải mã được video của camera này'); };
+    p.on.needLogin = () => this.cb.needLogin();
+    p.on.autoMuted = () => { this.sound = false; this.applySound(); this.cb.autoMuted(); };
+    src.onMode = (m) => this.cb.mode(m);
+    return t;
+  }
+  focused() { return this.tiles[this.focus]; }
+  setFocus(k) {
+    this.focus = Math.max(0, Math.min(k, this.tiles.length - 1));
+    this.tiles.forEach((t, j) => t.el.classList.toggle('focus', j === this.focus));
+    this.applySound(); this.spansDirty = true;
+  }
+  applySound() {   // chỉ ô đang chọn có tiếng
+    this.tiles.forEach((t, j) => { const on = this.sound && j === this.focus; if (t.p.muted === on) t.p.setMuted(!on); t.el.classList.toggle('snd', on); });
+  }
+  setMsg(t, text) { if (t.msg !== text) { t.msg = text; t.el.querySelector('.tmsg').textContent = text; } }
+  setOff(t, off) { if (t.off !== off) { t.off = off; t.el.classList.toggle('off', off); } }
+  layout(narrow) {   // trả về tỉ lệ khung để mỗi ô gần 16:9
+    const n = this.tiles.length, cols = narrow ? (n <= 2 ? 1 : 2) : Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+    this.host.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+    this.host.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
+    return `${cols * 16} / ${rows * 9}`;
+  }
+  load(lists) {
+    this.tiles.forEach((t, k) => { t.fatal = false; t.lastSync = 0; t.p.setClips(lists[k] || []); this.setOff(t, false); this.setMsg(t, ''); });
+    this.T = null; this.atEnd = false; this.lead = null; this.spansDirty = true;
+  }
+  clear() {
+    this.pause();
+    for (const t of this.tiles) { t.p.setClips([]); t.src.reset(); t.fatal = false; this.setOff(t, false); this.setMsg(t, ''); }
+    this.T = null; this.atEnd = false; this.lead = null; this.spansDirty = true;
+  }
+  destroy() { this.clear(); this.host.textContent = ''; this.host.style.gridTemplateColumns = this.host.style.gridTemplateRows = ''; }
+  hasClips() { return this.tiles.some((t) => t.p.clips.length); }
+  bounds() {   // clip sớm nhất / clip mới nhất của mọi camera
+    let first = Infinity, last = -Infinity;
+    for (const t of this.tiles) { const cl = t.p.clips; if (cl.length) { first = Math.min(first, cl[0].t); last = Math.max(last, cl[cl.length - 1].t); } }
+    return first <= last ? { first, last } : null;
+  }
+  // clip có hình lúc ms (clip sắp bắt đầu trong GAP_HOLD_MS cũng tính), -1 nếu không có
+  covering(t, ms) {
+    const cl = t.p.clips, n = cl.length;
+    let lo = 0, hi = n - 1, k = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (cl[mid].t <= ms) { k = mid; lo = mid + 1; } else hi = mid - 1; }
+    if (k >= 0 && !cl[k].bad && ms < cl[k].t + (cl[k].dur || 8) * 1000 - 50) return k;
+    if (k + 1 < n && !cl[k + 1].bad && cl[k + 1].t - ms <= GAP_HOLD_MS) return k + 1;
+    return -1;
+  }
+  nextIndex(t, ms) {   // clip đầu tiên bắt đầu sau ms
+    const cl = t.p.clips;
+    let lo = 0, hi = cl.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cl[mid].t <= ms) lo = mid + 1; else hi = mid; }
+    while (lo < cl.length && cl[lo].bad) lo++;
+    return lo < cl.length ? lo : -1;
+  }
+  nextStart(ms, tiles) {
+    let nx = Infinity;
+    for (const t of tiles) { const j = this.nextIndex(t, ms); if (j >= 0) nx = Math.min(nx, t.p.clips[j].t); }
+    return nx;
+  }
+  tol() { return Math.max(1500, 400 * this.rate); }
+  // ô đang thật sự phát (không tải, không chuyển clip). Không so số thứ tự clip: ở tốc độ cao một khung
+  // hình vượt quá phần cuối clip, ô đã sang clip sau trong khi T vẫn ở clip trước.
+  running(t) {
+    const p = t.p, s = p.visible;
+    return !!s && s === p.active && !p.transitioning && !p.atEnd && !s.v.paused;
+  }
+  setEnd(v) { if (v !== this.atEnd) { this.atEnd = v; if (v) this.cb.end(); } }
+  tick() {
+    if (this.T == null) return;
+    const live = this.tiles.filter((t) => !t.fatal);
+    this.lead = null;
+    if (this.playing) {
+      const cand = live.filter((t) => { const i = this.covering(t, this.T); return i >= 0 && !(t.p.atEnd && t.p.cur === i); });
+      if (!cand.length) {   // không ô nào có hình: nhảy tới clip kế tiếp gần nhất của bất kỳ camera nào
+        const nx = this.nextStart(this.T, live);
+        if (nx < Infinity) { this.T = nx; this.setEnd(false); } else this.setEnd(true);
+      } else {
+        this.setEnd(false);
+        // ô có clip đã bắt đầu mới được dẫn; ô có clip sắp bắt đầu chỉ dẫn khi không còn ô nào khác
+        // (nếu không, đồng hồ chung nhảy tới trước và các ô khác bị tụt lại)
+        const started = cand.filter((t) => t.p.clips[this.covering(t, this.T)].t <= this.T);
+        const pool = started.length ? started : cand, f = this.focused(), lead = pool.includes(f) ? f : pool[0];
+        this.lead = lead;
+        if (this.running(lead)) {
+          const n = lead.p.now();
+          if (n != null && Math.abs(n - this.T) < this.tol()) this.T = n;
+        }
+      }
+    }
+    for (const t of live) this.sync(t, false);
+  }
+  sync(t, force) {
+    const p = t.p, i = this.covering(t, this.T), now = performance.now(), r = Math.max(1, this.rate);
+    if (i < 0) {
+      this.setOff(t, true);
+      if (p.playing) p.pause();
+      const j = this.nextIndex(t, this.T);
+      this.setMsg(t, j >= 0 ? `Không có video lúc này\nCó lại lúc ${fmtTime(p.clips[j].t)}` : p.clips.length ? 'Không có video lúc này' : 'Không có video trong ngày này');
+      // clip kế tiếp sắp tới: nạp sẵn (đang ẩn) để tới giờ là có hình ngay
+      if (j >= 0 && p.cur !== j && !p.transitioning && p.clips[j].t - this.T < 10000 * r && (force || now - t.lastSync > 1000)) { t.lastSync = now; p.playing = false; p.go(j, 0); }
+      return;
+    }
+    this.setOff(t, false);
+    if (p.transitioning) return;
+    const cur = p.cur >= 0 ? p.clips[p.cur] : null;
+    const drift = cur && !cur.bad ? p.now() - this.T : Infinity;   // > 0: ô đi trước đồng hồ chung
+    const stuck = p.atEnd && p.cur !== i;                           // đứng ở cuối clip trước, giờ đã tới clip i
+    if (Math.abs(drift) > (force ? 250 : this.tol()) || stuck) {
+      if (force || stuck || now - t.lastSync > 1000) { t.lastSync = now; p.playing = this.playing; p.seekAbs(this.T); }
+      return;
+    }
+    if (!this.playing) { if (p.playing) p.pause(); return; }
+    p.playing = true;
+    const s = p.visible;
+    if (!s || s !== p.active || p.atEnd) return;
+    const isLead = t === this.lead;
+    if (!isLead && drift > 400 * r) { if (!s.v.paused) s.v.pause(); return; }   // đi trước nhiều: dừng chờ
+    if (s.v.paused) {
+      if (!s.v.ended && (isLead || drift <= 50 * r) && now - t.lastPlay > 500) { t.lastPlay = now; p.safePlay(s.v); }
+      return;
+    }
+    // lệch ít: phát nhanh/chậm hơn tối đa 15% cho khớp dần, khỏi phải tua
+    let want = this.rate;
+    if (!isLead && Math.abs(drift) > 60 * r) want = this.rate * (1 - Math.max(-0.15, Math.min(0.15, drift / 4000)));
+    want = Math.min(16, Math.max(0.0625, want));
+    if (Math.abs(s.v.playbackRate - want) > 0.004) { try { s.v.playbackRate = want; } catch {} }
+  }
+  seek(ms) {
+    if (ms == null) return;
+    const live = this.tiles.filter((t) => !t.fatal);
+    if (!live.some((t) => this.covering(t, ms) >= 0)) {   // tua vào khoảng không camera nào có video: tới clip gần nhất phía sau
+      const nx = this.nextStart(ms, live);
+      if (nx < Infinity) ms = nx;
+    }
+    this.T = ms; this.atEnd = false;
+    for (const t of live) { t.lastSync = 0; this.sync(t, true); }
+  }
+  play() {
+    if (!this.hasClips()) return;
+    this.playing = true;
+    if (this.atEnd && !this.cb.isLive()) { const b = this.bounds(); if (b) this.seek(b.first); }
+    this.cb.state();
+  }
+  pause() { this.playing = false; for (const t of this.tiles) t.p.pause(); this.cb.state(); }
+  setRate(r) { this.rate = r; for (const t of this.tiles) t.p.setRate(r); }
+}
+
 /* ------------------------------- ứng dụng ------------------------------- */
+const ICON_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
 const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15L19.5 12z"/></svg>';
 const ICON_MUTED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 const ICON_SOUND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
@@ -1017,6 +1242,7 @@ const ICON_PAUSE ='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v
 const source = new Source();
 const player = new Player($('#vwrap'), source);
 const vz = new VideoZoom($('#stage'), $('#vwrap'), {
+  off: () => !!App.grid,
   video: () => (player.visible ? player.visible.v : null),
   tap: () => { if (player.clips.length) App.togglePlay(); },
   change: (s) => App.renderZoom(s),
@@ -1028,9 +1254,10 @@ const timeline = new Timeline($('#tl'), {
 });
 
 const App = {
-  cams: [], cam: null, date: null, dayStart: 0, dayEnd: 0, loadSeq: 0, liveTimer: null, busyApp: false, busyPlayer: false, _last: {},
+  cams: [], cam: null, grid: null, date: null, dayStart: 0, dayEnd: 0, loadSeq: 0, liveTimer: null, busyApp: false, busyPlayer: false, _last: {},
 
   async start() {
+    $('#appVer').textContent = `· phiên bản ${APP_VERSION}`; console.info('Xem lại camera, phiên bản', APP_VERSION);
     this.bindUI();
     this.zoomLabel(); this.renderPlay();
     requestAnimationFrame(() => this.tick());
@@ -1043,7 +1270,13 @@ const App = {
   },
 
   bindUI() {
-    $('#cam').addEventListener('change', (e) => this.selectCamera(e.target.value));
+    $('#cam').addEventListener('change', (e) => {
+      const v = e.target.value;   // vào/ra lưới thì giữ nguyên ngày và giờ đang xem
+      if (v === GRID_KEY || this.grid) this.selectCamera(v, this.date, this.nowT()); else this.selectCamera(v);
+    });
+    $('#grid').addEventListener('click', (e) => this.gridClick(e));
+    const narrow = window.matchMedia('(max-width:720px)');
+    if (narrow.addEventListener) narrow.addEventListener('change', () => this.applyLayout());
     $('#day').addEventListener('change', (e) => this.loadDay(e.target.value));
     $('#prevDay').addEventListener('click', () => this.shiftDay(1));
     $('#nextDay').addEventListener('click', () => this.shiftDay(-1));
@@ -1058,8 +1291,8 @@ const App = {
     $('#bPlay').addEventListener('click', () => this.togglePlay());
     $('#bBack').addEventListener('click', () => this.seekRel(-10));
     $('#bFwd').addEventListener('click', () => this.seekRel(10));
-    $('#bPrevClip').addEventListener('click', () => { if (player.cur > 0) player.go(player.cur - 1, 0); });
-    $('#bNextClip').addEventListener('click', () => { if (player.cur + 1 < player.clips.length) player.go(player.cur + 1, 0); });
+    $('#bPrevClip').addEventListener('click', () => this.stepClip(-1));
+    $('#bNextClip').addEventListener('click', () => this.stepClip(1));
     $('#speed').addEventListener('click', (e) => { const r = e.target.closest('button')?.dataset.r; if (r) this.setRate(Number(r)); });
     $('#bMute').addEventListener('click', () => this.toggleMute());
     $('#bSnap').addEventListener('click', () => this.snapshot());
@@ -1072,7 +1305,7 @@ const App = {
     $('#vzLbl').addEventListener('click', () => vz.reset(true));
     $('#vzBadge').addEventListener('click', (e) => { e.stopPropagation(); vz.reset(true); });
     // bấm/chạm 1 lần để phát/dừng do VideoZoom xử lý (để phân biệt với kéo, chụm và chạm đúp)
-    $('#stage').addEventListener('dblclick', (e) => { e.preventDefault(); if (vz.lastType === 'mouse' && !e.target.closest('#vzBadge')) this.fullscreen(); });
+    $('#stage').addEventListener('dblclick', (e) => { e.preventDefault(); if (!this.grid && vz.lastType === 'mouse' && !e.target.closest('#vzBadge')) this.fullscreen(); });
     document.addEventListener('keydown', (e) => {
       if ($('#dlg').open || e.target.closest?.('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Space') { e.preventDefault(); this.togglePlay(); }
@@ -1084,6 +1317,8 @@ const App = {
       else if (/^[mM]$/.test(e.key)) this.toggleMute();
       else if (/^[nN]$/.test(e.key)) $('#bNextClip').click();
       else if (/^[pP]$/.test(e.key)) $('#bPrevClip').click();
+      else if (/^[gG]$/.test(e.key)) this.toggleGrid();
+      else if (this.grid) return;   // lưới: không phóng to hình
       else if (e.key === '+' || e.key === '=') { e.preventDefault(); vz.step(1); }
       else if (e.key === '-' || e.key === '_') { e.preventDefault(); vz.step(-1); }
       else if (e.key === '0') vz.reset(true);
@@ -1100,7 +1335,7 @@ const App = {
     this.renderMute();
     player.on.busy = (b) => { this.busyPlayer = b; this.renderBusy(); };
     player.on.dur = () => { this.spansDirty = true; };
-    player.on.end = () => { this.renderPlay(); if (this.liveTimer) { toast('Đang chờ clip mới…'); this.edgePoll(); } else toast('Đã hết video của ngày này'); };
+    player.on.end = () => this.onEnd();
     player.on.fatal = (m) => this.message(m);
     player.on.needLogin = () => this.fail(new NeedLogin());
     player.on.isLive = () => !!this.liveTimer;
@@ -1109,17 +1344,88 @@ const App = {
   },
 
   tick() {
-    const t = player.now();
+    const g = this.grid;
+    if (g) g.tick();
+    const t = this.nowT();
     if (t != null) {
-      const ts = fmtTime(t), ds = `${fmtDate(t)} · ${this.cam ? this.cam.label : ''}`;
+      const ts = fmtTime(t), ds = `${fmtDate(t)} · ${g ? `${g.tiles.length} camera` : this.cam ? this.cam.label : ''}`;
       if (ts !== this._last.t) { $('#clock .t').textContent = ts; this._last.t = ts; }
       if (ds !== this._last.d) { $('#clock .d').textContent = ds; this._last.d = ds; }
       timeline.setCenter(t);
     }
-    if (this.spansDirty && !timeline.drag) { this.spansDirty = false; timeline.setSpans(buildSpans(player.clips)); }
-    player.watchdog();
+    if (g) {
+      if (g.spansDirty && !timeline.drag) { g.spansDirty = false; timeline.setLanes(g.tiles.map((x) => buildSpans(x.p.clips)), g.focus); }
+      for (const x of g.tiles) x.p.watchdog();
+    } else {
+      if (this.spansDirty && !timeline.drag) { this.spansDirty = false; timeline.setSpans(buildSpans(player.clips)); }
+      player.watchdog();
+    }
     timeline.draw();
     requestAnimationFrame(() => this.tick());
+  },
+  // đang xem lưới thì các thao tác dưới đây áp dụng cho cả lưới hoặc cho ô đang chọn
+  viewCams() { return this.grid ? this.grid.tiles.map((t) => t.cam) : this.cam ? [this.cam] : []; },
+  nowT() { return this.grid ? this.grid.T : player.now(); },
+  atEndNow() { return this.grid ? this.grid.atEnd : player.atEnd; },
+  onEnd() { this.renderPlay(); if (this.liveTimer) { toast('Đang chờ clip mới…'); this.edgePoll(); } else toast('Đã hết video của ngày này'); },
+  enterGrid() {
+    const from = this.cam;   // từ xem riêng quay về lưới: chọn sẵn ô của camera vừa xem
+    this.stopLive(); player.pause(); player.setClips([]); source.reset(); vz.reset();
+    this.cam = null;
+    document.body.classList.add('grid');
+    this.grid = new Grid($('#grid'), this.cams, {
+      state: () => this.renderPlay(),
+      end: () => this.onEnd(),
+      isLive: () => !!this.liveTimer,
+      needLogin: () => this.fail(new NeedLogin()),
+      autoMuted: () => { this.renderMute(); toast('Trình duyệt chặn tự phát có tiếng. Bấm nút loa để bật tiếng.'); },
+      mode: (m) => { if (m === 'direct' && !this._directToast) { this._directToast = true; toast('Đang phát thẳng từ OneDrive (không chụp ảnh được trong chế độ này)'); } this.updateInfo(); },
+    });
+    this.grid.setRate(player.rate);
+    this.grid.sound = !player.muted;
+    this.grid.setFocus(Math.max(0, this.grid.tiles.findIndex((t) => t.cam === from)));
+    this.applyLayout(); this.renderMute();
+    if (this.cams.length > GRID_MAX) toast(`Lưới chỉ hiện ${GRID_MAX} camera đầu tiên`);
+  },
+  exitGrid() {
+    const g = this.grid;
+    if (!g) return;
+    this.stopLive();
+    player.setMuted(!g.sound);
+    g.destroy(); this.grid = null;
+    document.body.classList.remove('grid');
+    $('#stage').style.removeProperty('--ar');
+    timeline.setSpans([]);
+    this.renderMute();
+  },
+  applyLayout() { if (this.grid) $('#stage').style.setProperty('--ar', this.grid.layout(window.matchMedia('(max-width:720px)').matches)); },
+  toggleGrid() {
+    if (this.grid) this.openFromGrid(this.grid.focus);
+    else if (this.cams.length > 1) this.selectCamera(GRID_KEY, this.date, this.nowT());
+  },
+  openFromGrid(k) {   // xem riêng một camera, đúng ngày giờ đang xem trong lưới
+    const t = this.grid && this.grid.tiles[k];
+    if (t) this.selectCamera(t.cam.key, this.date, this.grid.T);
+  },
+  gridClick(e) {
+    const g = this.grid, el = e.target.closest('.tile');
+    if (!g || !el) return;
+    const k = Number(el.dataset.i);
+    if (e.target.closest('.tbtn')) return this.openFromGrid(k);
+    const now = performance.now(), last = this._tap;
+    if (last && last.k === k && now - last.t < 400) { this._tap = null; return this.openFromGrid(k); }   // bấm đúp
+    this._tap = { k, t: now };
+    if (g.focus === k) this.togglePlay(); else { g.setFocus(k); this.renderMute(); }
+  },
+  stepClip(d) {
+    const g = this.grid;
+    if (g) {   // lưới: theo clip của ô đang chọn, cả lưới tua theo
+      const t = g.focused(), cl = t.p.clips, i = t.p.cur >= 0 ? t.p.cur + d : d > 0 ? g.nextIndex(t, g.T) : -1;
+      if (i >= 0 && i < cl.length) g.seek(cl[i].t);
+      return;
+    }
+    const i = player.cur + d;
+    if (i >= 0 && i < player.clips.length) player.go(i, 0);
   },
 
   showLogin(msg = '', needSetup = false) {
@@ -1140,14 +1446,16 @@ const App = {
   renderBusy() { $('#spin').style.display = this.busyApp || this.busyPlayer ? 'block' : 'none'; },
   setBusy(b) { this.busyApp = b; this.renderBusy(); },
   toggleMute() {
-    player.setMuted(!player.muted);
-    try { localStorage.setItem(K.sound, player.muted ? '0' : '1'); } catch {}
-    if (!player.muted && player.rate > 4) toast('Ở tốc độ trên 4x trình duyệt không phát tiếng');
+    let muted;
+    if (this.grid) { this.grid.sound = !this.grid.sound; this.grid.applySound(); muted = !this.grid.sound; this.renderMute(); }
+    else { player.setMuted(!player.muted); muted = player.muted; }
+    try { localStorage.setItem(K.sound, muted ? '0' : '1'); } catch {}
+    if (!muted && player.rate > 4) toast('Ở tốc độ trên 4x trình duyệt không phát tiếng');
   },
   renderMute() {
-    const b = $('#bMute'), m = player.muted;
+    const b = $('#bMute'), m = this.grid ? !this.grid.sound : player.muted, w = this.grid ? ' ô đang chọn' : '';
     b.innerHTML = m ? ICON_MUTED : ICON_SOUND;
-    b.title = m ? 'Bật tiếng (M)' : 'Tắt tiếng (M)';
+    b.title = m ? `Bật tiếng${w} (M)` : `Tắt tiếng${w} (M)`;
     b.setAttribute('aria-pressed', String(!m));
     b.classList.toggle('on', !m);
   },
@@ -1160,17 +1468,17 @@ const App = {
     $('#vzOut').disabled = s <= 1; $('#vzIn').disabled = s >= VZ_MAX;
   },
   renderPlay() {
-    const playing = player.playing;
+    const g = this.grid, playing = g ? g.playing : player.playing, has = g ? g.hasClips() : player.clips.length > 0;
     $('#bPlay').innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
-    $('#bigplay').style.display = !playing && player.clips.length && !$('#msg').textContent ? 'flex' : 'none';
+    $('#bigplay').style.display = !playing && has && !$('#msg').textContent ? 'flex' : 'none';
   },
   saveResume() {
-    try { sessionStorage.setItem(K.resume, JSON.stringify({ cam: this.cam && this.cam.key, date: this.date, abs: player.now() })); } catch {}
+    try { sessionStorage.setItem(K.resume, JSON.stringify({ cam: this.grid ? GRID_KEY : this.cam && this.cam.key, date: this.date, abs: this.nowT() })); } catch {}
   },
   fail(e) {
     if (!(e instanceof NeedLogin)) console.error(e);
     this.setBusy(false);
-    if (e instanceof NeedLogin) { this.saveResume(); player.pause(); return this.showLogin('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.'); }
+    if (e instanceof NeedLogin) { this.saveResume(); player.pause(); this.grid?.pause(); return this.showLogin('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.'); }
     if (e instanceof AuthError) return this.showLogin(authMessage(e));
     let m = e.message || String(e);
     if (e.status === 404) m = `Không tìm thấy thư mục "${settings().rootPath}" trên OneDrive.\nKiểm tra "Thư mục gốc" trong Cài đặt.`;
@@ -1186,11 +1494,12 @@ const App = {
     this.setBusy(false);
     if (!this.cams.length) return this.message(`Không thấy thư mục camera nào trong "${settings().rootPath}".\nKiểm tra "Thư mục gốc" trong Cài đặt.`);
     const sel = $('#cam'); sel.innerHTML = '';
+    if (this.cams.length > 1) sel.add(new Option(`▦ Tất cả camera (${Math.min(this.cams.length, GRID_MAX)})`, GRID_KEY));
     for (const c of this.cams) sel.add(new Option(c.label, c.key));
     let resume = null; try { resume = JSON.parse(sessionStorage.getItem(K.resume) || 'null'); } catch {}
     sessionStorage.removeItem(K.resume);
     const last = LS.get(K.last, {});
-    const has = (k) => k && this.cams.some((c) => c.key === k);
+    const has = (k) => k && (k === GRID_KEY ? this.cams.length > 1 : this.cams.some((c) => c.key === k));
     const key = has(resume?.cam) ? resume.cam : has(last.cam) ? last.cam : this.cams[0].key;
     sel.value = key;
     await this.selectCamera(key, resume?.date, resume?.abs);
@@ -1198,7 +1507,7 @@ const App = {
 
   dayOptions() {
     const set = new Set(), today = localKey(new Date());
-    for (const k of Object.keys(this.cam.days)) {
+    for (const cam of this.viewCams()) for (const k of Object.keys(cam.days)) {
       const y = +k.slice(0, 4), m = +k.slice(4, 6), d = +k.slice(6, 8);
       set.add(localKey(new Date(Date.UTC(y, m - 1, d, 0, 0, 0))));
       set.add(localKey(new Date(Date.UTC(y, m - 1, d, 23, 59, 59))));
@@ -1214,11 +1523,18 @@ const App = {
     return days;
   },
   async selectCamera(key, date, abs) {
-    if (this.cam && this.cam.key !== key) vz.reset();   // camera khác: về 1x
-    this.cam = this.cams.find((c) => c.key === key) || this.cams[0];
-    LS.set(K.last, { cam: this.cam.key });
+    if (key === GRID_KEY && this.cams.length > 1) {
+      if (!this.grid) this.enterGrid();
+    } else {
+      if (this.grid) this.exitGrid();
+      if (this.cam && this.cam.key !== key) vz.reset();   // camera khác: về 1x
+      this.cam = this.cams.find((c) => c.key === key) || this.cams[0];
+    }
+    const k = this.grid ? GRID_KEY : this.cam.key;
+    $('#cam').value = k;
+    LS.set(K.last, { cam: k });
     const days = this.dayOptions();
-    if (!days.length) { player.setClips([]); return this.message('Camera này chưa có video.'); }
+    if (!days.length) { if (this.grid) this.grid.clear(); else player.setClips([]); return this.message('Camera này chưa có video.'); }
     const today = localKey(new Date());
     if (!date || !days.includes(date)) date = days.includes(today) ? today : days[0];
     await this.loadDay(date, abs);
@@ -1230,35 +1546,41 @@ const App = {
   async loadDay(date, abs) {
     const seq = ++this.loadSeq;
     this.date = date; $('#day').value = date;
-    this.stopLive(); player.pause(); player.setClips([]); source.reset();
+    this.stopLive();
+    const g = this.grid;
+    if (g) g.clear(); else { player.pause(); player.setClips([]); source.reset(); }
     const [y, m, d] = date.split('-').map(Number);
     this.dayStart = new Date(y, m - 1, d).getTime(); this.dayEnd = new Date(y, m - 1, d + 1).getTime();
     timeline.setDay(this.dayStart, this.dayEnd); timeline.setSpans([]);
     $('#info').textContent = '';
     this.message('Đang tải danh sách video…'); this.setBusy(true);
-    let all;
-    try {
-      const folders = folderKeysForDay(this.dayStart, this.dayEnd).flatMap((k) => this.cam.days[k] || []);
-      all = (await Promise.all(folders.map((f) => Drive.clipsOf(f.id)))).flat();
-    } catch (e) { if (seq === this.loadSeq) this.fail(e); return; }
-    if (seq !== this.loadSeq) return;
+    let lists;
+    try { lists = await Promise.all(this.viewCams().map((cam) => this.clipsForDay(cam))); }
+    catch (e) { if (seq === this.loadSeq) this.fail(e); return; }
+    if (seq !== this.loadSeq || g !== this.grid) return;
     this.setBusy(false);
+    if (g) g.load(lists); else { player.setClips(lists[0]); timeline.setSpans(buildSpans(lists[0])); }
+    this.updateInfo();
+    const isToday = date === localKey(new Date());
+    if (isToday) this.startLive();
+    const all = lists.flat();
+    if (!all.length) { timeline.center = this.dayStart + 43200000; timeline.dirty = true; this.message('Không có video trong ngày này.'); this.renderPlay(); return; }
+    this.message('');
+    let first = Infinity, last = -Infinity;
+    for (const c of all) { first = Math.min(first, c.t); last = Math.max(last, c.t); }
+    const target = abs != null ? abs : isToday ? Math.max(last - 60000, first) : first;
+    timeline.center = timeline.clamp(target); timeline.dirty = true;
+    if (g) { g.playing = true; g.seek(target); } else { player.playing = true; player.seekAbs(target); }
+    this.renderPlay();
+  },
+  async clipsForDay(cam) {
+    const folders = folderKeysForDay(this.dayStart, this.dayEnd).flatMap((k) => cam.days[k] || []);
+    const all = (await Promise.all(folders.map((f) => Drive.clipsOf(f.id)))).flat();
     const seen = new Set();
     const clips = all.filter((c) => c.t >= this.dayStart && c.t < this.dayEnd && !seen.has(c.id) && seen.add(c.id))
       .sort((a, b) => a.t - b.t || a.name.localeCompare(b.name));
     estimateDurations(clips);
-    player.setClips(clips);
-    timeline.setSpans(buildSpans(clips));
-    this.updateInfo();
-    const isToday = date === localKey(new Date());
-    if (isToday) this.startLive();
-    if (!clips.length) { timeline.center = this.dayStart + 43200000; timeline.dirty = true; this.message('Không có video trong ngày này.'); this.renderPlay(); return; }
-    this.message('');
-    const target = abs != null ? abs : isToday ? Math.max(clips[clips.length - 1].t - 60000, clips[0].t) : clips[0].t;
-    timeline.center = timeline.clamp(target); timeline.dirty = true;
-    player.playing = true;
-    player.seekAbs(target);
-    this.renderPlay();
+    return clips;
   },
   startLive() {
     this.stopLive();
@@ -1268,26 +1590,36 @@ const App = {
   stopLive() { if (this.liveTimer) clearInterval(this.liveTimer); this.liveTimer = null; clearTimeout(this.edgeT); $('#liveBadge').hidden = true; },
   edgePoll() {   // đang ở cuối và chờ clip mới: hỏi OneDrive mỗi 8 giây
     clearTimeout(this.edgeT);
-    this.edgeT = setTimeout(async () => { if (!player.atEnd || !this.liveTimer) return; await this.refreshNow(true); if (player.atEnd) this.edgePoll(); }, 8000);
+    this.edgeT = setTimeout(async () => { if (!this.atEndNow() || !this.liveTimer) return; await this.refreshNow(true); if (this.atEndNow()) this.edgePoll(); }, 8000);
   },
   async refreshNow(force = false) {
-    if (this._refreshing || !this.cam || (document.hidden && !force)) return;
+    if (this._refreshing || (!this.cam && !this.grid) || (document.hidden && !force)) return;
     this._refreshing = true;
-    const seq = this.loadSeq;
+    const seq = this.loadSeq, g = this.grid;
     try {
-      const days = await Drive.dayFolders(this.cam);
-      if (seq !== this.loadSeq) return;
-      this.cam.days = days;
-      const folders = folderKeysForDay(this.dayStart, this.dayEnd).flatMap((k) => days[k] || []);
-      const lists = await Promise.all(folders.map((f) => Drive.clipsOf(f.id)));
-      if (seq !== this.loadSeq) return;
-      const known = new Set(player.clips.map((c) => c.id));
-      const fresh = lists.flat().filter((c) => !known.has(c.id) && c.t >= this.dayStart && c.t < this.dayEnd).sort((a, b) => a.t - b.t);
-      if (fresh.length) {
-        const wasEmpty = !player.clips.length;
-        player.append(fresh);
-        timeline.setSpans(buildSpans(player.clips)); this.updateInfo();
-        if (wasEmpty) { this.message(''); player.playing = true; player.seekAbs(fresh[0].t); this.renderPlay(); }
+      const lists = await Promise.all(this.viewCams().map(async (cam) => {
+        const days = await Drive.dayFolders(cam);
+        cam.days = days;
+        const folders = folderKeysForDay(this.dayStart, this.dayEnd).flatMap((k) => days[k] || []);
+        return (await Promise.all(folders.map((f) => Drive.clipsOf(f.id)))).flat();
+      }));
+      if (seq !== this.loadSeq || g !== this.grid) return;
+      const wasEmpty = g ? !g.hasClips() : !player.clips.length;
+      let added = 0, first = Infinity;
+      lists.forEach((list, k) => {
+        const p = g ? g.tiles[k].p : player, known = new Set(p.clips.map((c) => c.id));
+        const fresh = list.filter((c) => !known.has(c.id) && c.t >= this.dayStart && c.t < this.dayEnd).sort((a, b) => a.t - b.t);
+        if (!fresh.length) return;
+        p.append(fresh); added += fresh.length; first = Math.min(first, fresh[0].t);
+      });
+      if (added) {
+        if (g) g.spansDirty = true; else timeline.setSpans(buildSpans(player.clips));
+        this.updateInfo();
+        if (wasEmpty) {
+          this.message('');
+          if (g) { g.playing = true; g.seek(first); } else { player.playing = true; player.seekAbs(first); }
+          this.renderPlay();
+        }
       }
     } catch (e) { if (e instanceof NeedLogin) this.fail(e); else console.warn('refresh', e); }
     finally { this._refreshing = false; }
@@ -1298,6 +1630,14 @@ const App = {
       if ([...$('#day').options].some((o) => o.value === today)) { await this.loadDay(today); return; }
     }
     if (this.liveTimer) await this.refreshNow(true);
+    const g = this.grid;
+    if (g) {
+      const b = g.bounds();
+      if (!b) return;
+      g.playing = true; g.seek(b.last);
+      this.renderPlay();
+      return;
+    }
     const cl = player.clips;
     if (!cl.length) return;
     player.playing = true;
@@ -1305,34 +1645,44 @@ const App = {
     this.renderPlay();
   },
   updateInfo() {
-    const cl = player.clips;
+    const lists = this.grid ? this.grid.tiles.map((t) => t.p.clips) : [player.clips], cl = lists.flat();
     if (!cl.length) { $('#info').textContent = ''; return; }
-    const bytes = cl.reduce((a, c) => a + (c.size || 0), 0), last = cl[cl.length - 1];
-    let txt = `${cl.length} clip · ${fmtTime(cl[0].t)} – ${fmtTime(last.t + (last.dur || 8) * 1000)} · ${fmtBytes(bytes)}`;
-    if (source.mode === 'direct') txt += ' · phát thẳng';
+    let first = Infinity, end = -Infinity, bytes = 0;
+    for (const c of cl) { first = Math.min(first, c.t); end = Math.max(end, c.t + (c.dur || 8) * 1000); bytes += c.size || 0; }
+    let txt = `${this.grid ? `${lists.length} camera · ` : ''}${cl.length} clip · ${fmtTime(first)} – ${fmtTime(end)} · ${fmtBytes(bytes)}`;
+    if (source.mode === 'direct' || (this.grid && this.grid.tiles.some((t) => t.src.mode === 'direct'))) txt += ' · phát thẳng';
     $('#info').textContent = txt;
   },
   zoomLabel() { const s = timeline.span / 60000; $('#zoomLbl').textContent = s >= 60 ? `${+(s / 60).toFixed(1)} giờ` : `${Math.round(s)} phút`; },
 
-  seek(t) { if (!player.clips.length) return; player.seekAbs(t); },
-  seekRel(sec) { const t = player.now(); if (t != null) player.seekAbs(t + sec * 1000); },
-  togglePlay() { if (player.playing) player.pause(); else player.play(); },
+  seek(t) {
+    if (this.grid) { if (this.grid.hasClips()) this.grid.seek(t); return; }
+    if (!player.clips.length) return; player.seekAbs(t);
+  },
+  seekRel(sec) { const t = this.nowT(); if (t != null) this.seek(t + sec * 1000); },
+  togglePlay() {
+    const g = this.grid;
+    if (g) { if (g.playing) g.pause(); else g.play(); return; }
+    if (player.playing) player.pause(); else player.play();
+  },
   setRate(r) {
-    player.setRate(r);
+    player.setRate(r); this.grid?.setRate(r);
     for (const b of document.querySelectorAll('#speed button')) b.classList.toggle('on', Number(b.dataset.r) === r);
     const rb = $('#rateBadge'); rb.hidden = r === 1; rb.textContent = `${r}x`;
   },
   snapshot() {
-    const s = player.visible, c = player.currentClip();
+    const ft = this.grid && this.grid.focused(), p = ft ? ft.p : player, cam = ft ? ft.cam : this.cam;   // lưới: chụp ô đang chọn
+    if (ft && ft.off) return toast('Ô đang chọn không có hình lúc này');
+    const s = p.visible, c = p.currentClip();
     if (!s || !c || !s.v.videoWidth) return toast('Chưa có hình để chụp');
     const v = s.v, cv = document.createElement('canvas');
-    const r = vz.region(v) || { sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight };   // đang phóng to: chỉ chụp phần đang thấy
-    const up = Math.min(vz.s, Math.max(1, 1280 / r.sw));   // vùng nhỏ thì phóng ảnh lên cho dễ xem
+    const r = (!ft && vz.region(v)) || { sx: 0, sy: 0, sw: v.videoWidth, sh: v.videoHeight };   // đang phóng to: chỉ chụp phần đang thấy
+    const up = ft ? 1 : Math.min(vz.s, Math.max(1, 1280 / r.sw));   // vùng nhỏ thì phóng ảnh lên cho dễ xem
     cv.width = Math.round(r.sw * up); cv.height = Math.round(r.sh * up);
     const g = cv.getContext('2d');
     g.imageSmoothingQuality = 'high';
     g.drawImage(v, r.sx, r.sy, r.sw, r.sh, 0, 0, cv.width, cv.height);
-    const t = player.now(), label = `${fmtDate(t)} ${fmtTime(t)} · ${this.cam ? this.cam.label : ''}`;
+    const t = p.now(), label = `${fmtDate(t)} ${fmtTime(t)} · ${cam ? cam.label : ''}`;
     const fs = Math.max(14, Math.round(cv.height / 24));
     g.font = `600 ${fs}px system-ui,sans-serif`; g.textBaseline = 'bottom';
     g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, cv.height - fs * 1.6, g.measureText(label).width + fs, fs * 1.6);
@@ -1342,17 +1692,18 @@ const App = {
         if (!b) return toast('Không chụp được ảnh');
         const d = new Date(t), a = document.createElement('a');
         a.href = URL.createObjectURL(b);
-        a.download = `${(this.cam && this.cam.prefix) || 'camera'}_${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}.png`;
+        a.download = `${(cam && cam.prefix) || 'camera'}_${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}.png`;
         a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       }, 'image/png');
     } catch (e) { toast('Không chụp được trong chế độ phát thẳng từ OneDrive'); }
   },
   downloadClip() {
-    const c = player.currentClip();
+    const ft = this.grid && this.grid.focused(), p = ft ? ft.p : player, src = ft ? ft.src : source;   // lưới: clip của ô đang chọn
+    const c = p.currentClip();
     if (!c) return;
-    const u = source.cached(c);
+    const u = src.cached(c);
     if (u) { const a = document.createElement('a'); a.href = u; a.download = c.name; a.click(); }
-    else source.directUrl(c).then((x) => window.open(x, '_blank'), () => toast('Không lấy được link tải'));
+    else src.directUrl(c).then((x) => window.open(x, '_blank'), () => toast('Không lấy được link tải'));
   },
   fullscreen() {
     const st = $('#stage');
