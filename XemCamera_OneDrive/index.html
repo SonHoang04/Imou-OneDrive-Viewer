@@ -87,6 +87,32 @@ body.grid #clock .d{font-size:11px}
 #tlbubble{position:absolute;left:50%;top:2px;transform:translateX(-50%);background:var(--warn);color:#111;font-weight:600;font-size:12px;padding:1px 7px;border-radius:6px;display:none;font-variant-numeric:tabular-nums;pointer-events:none}
 .tlbar{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--muted);font-size:13px}
 #zoomLbl{min-width:58px;text-align:center}
+/* sự kiện camera (người, xe, âm thanh…): chỉ hiện khi ngày đang xem có sự kiện */
+#evbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+#evbar[hidden],#evlist[hidden]{display:none}
+.evchips{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.chip{height:30px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.chip i,.evrow .ty i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.chip b{font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip.on{border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
+.chip:not(.on){opacity:.5}
+.chip:not(.on) i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
+#evListBtn b{font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+#evListBtn[aria-expanded="true"]{border-color:var(--accent2)}
+#evlist{position:relative;margin-top:8px;max-height:320px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;overscroll-behavior:contain}
+.evrow{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;row-gap:2px;width:100%;min-height:36px;padding:5px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.evrow:last-child{border-bottom:0}
+.evrow:hover{background:var(--panel2)}
+.evrow.cur{background:rgba(47,127,245,.16)}
+.evrow .tm{font-weight:600;font-variant-numeric:tabular-nums;min-width:64px}
+.evrow .ty{display:inline-flex;align-items:center;gap:6px;min-width:112px}
+.evrow .du{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;min-width:86px}
+.evrow .mt{flex:1 1 120px;min-width:0;display:flex;gap:10px;color:var(--muted);font-size:12.5px}
+.evrow .cm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evrow .nvt{font-style:italic;white-space:nowrap}
+.evrow.nv{color:var(--muted)}
+.evrow.nv .tm,.evrow.nv .ty,.evrow.nv .du{opacity:.55}
+.evnone{padding:12px;color:var(--muted)}
 .help{color:var(--muted);font-size:12.5px;margin:14px 0 0}
 kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px}
 #login{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
@@ -102,6 +128,7 @@ dialog h2{margin:0 0 6px;font-size:18px}
 .field{margin:11px 0}
 .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .field input{width:100%;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);padding:0 10px}
+.field select{width:100%;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:0 10px}
 .field small{color:var(--muted);font-size:12px}
 .copyrow{display:flex;gap:6px}
 .copyrow input{flex:1}
@@ -128,6 +155,13 @@ dialog h2{margin:0 0 6px;font-size:18px}
   body.grid #clock .d{display:none}
   body.grid #badges{top:4px;right:4px}
   body.grid .badge{font-size:10px;padding:1px 6px}
+  #evChips{order:5;flex-basis:100%}
+  #evListBtn{margin-left:auto}
+  #evlist{max-height:50vh}
+  .evrow{min-height:42px;padding:5px 10px;column-gap:10px}
+  .evrow .tm{min-width:60px}
+  .evrow .ty{min-width:104px}
+  .evrow .du{min-width:0}
 }
 </style>
 </head>
@@ -187,10 +221,18 @@ dialog h2{margin:0 0 6px;font-size:18px}
     <span id="info"></span><span class="flex1"></span>
     <button id="zOut" class="btn icon" title="Thu nhỏ thanh thời gian">−</button><span id="zoomLbl"></span><button id="zIn" class="btn icon" title="Phóng to thanh thời gian">+</button>
   </div>
+  <div id="evbar" hidden>
+    <button id="evPrev" class="btn" title="Sự kiện trước ([)" aria-label="Sự kiện trước"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5.5v13L6 12z"/></svg><span class="hide-sm">Sự kiện trước</span></button>
+    <div id="evChips" class="evchips" role="group" aria-label="Lọc loại sự kiện"></div>
+    <button id="evNext" class="btn" title="Sự kiện sau (])" aria-label="Sự kiện sau"><span class="hide-sm">Sự kiện sau</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13L18 12z"/></svg></button>
+    <button id="evListBtn" class="btn" title="Danh sách sự kiện trong ngày" aria-expanded="false" aria-controls="evlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>Danh sách <b id="evCount"></b></button>
+  </div>
+  <div id="evlist" hidden></div>
   <p class="help hide-sm">Kéo thanh thời gian để tua, bấm vào một điểm để nhảy tới đó, cuộn chuột (hoặc chụm 2 ngón) để phóng to/thu nhỏ.<br>
   Phóng to hình: cuộn chuột trên hình (hoặc chụm 2 ngón), kéo để di chuyển, trên điện thoại chạm đúp để phóng to/về 1x. Ảnh chụp lúc đang phóng to chỉ lấy phần đang thấy.<br>
   Từ 2 camera trở lên: chọn <b>▦ Tất cả camera</b> để xem cùng lúc theo một mốc thời gian. Bấm vào một ô để chọn ô đó (tiếng, chụp ảnh, tải clip, clip trước/sau theo ô này), bấm lần nữa để phát/dừng; bấm đúp hoặc nút góc ô để xem riêng camera đó đúng thời điểm đang xem.<br>
-  Phím tắt: <kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> 10 giây · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 phút · <kbd>1</kbd>–<kbd>5</kbd> tốc độ · <kbd>+</kbd><kbd>−</kbd> phóng to/thu nhỏ hình · <kbd>0</kbd> về 1x · <kbd>S</kbd> chụp ảnh · <kbd>M</kbd> bật/tắt tiếng · <kbd>F</kbd> toàn màn hình · <kbd>G</kbd> xem lưới / xem riêng ô đang chọn</p>
+  Ngày có sự kiện camera (người, xe, âm thanh, chuyển động…): sự kiện hiện thành vạch màu dưới thanh thời gian (xem lưới: trong làn của từng camera); bấm vào vạch hoặc một dòng trong Danh sách để xem từ 3 giây trước sự kiện, bấm các nút loại sự kiện để ẩn/hiện.<br>
+  Phím tắt: <kbd>Space</kbd> phát/dừng · <kbd>←</kbd><kbd>→</kbd> 10 giây · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 1 phút · <kbd>1</kbd>–<kbd>5</kbd> tốc độ · <kbd>+</kbd><kbd>−</kbd> phóng to/thu nhỏ hình · <kbd>0</kbd> về 1x · <kbd>S</kbd> chụp ảnh · <kbd>M</kbd> bật/tắt tiếng · <kbd>F</kbd> toàn màn hình · <kbd>G</kbd> xem lưới / xem riêng ô đang chọn · <kbd>[</kbd><kbd>]</kbd> sự kiện trước/sau</p>
 </main>
 
 <div id="login">
@@ -208,12 +250,19 @@ dialog h2{margin:0 0 6px;font-size:18px}
 <dialog id="dlg">
   <form id="setForm">
     <h2>Cài đặt <small id="appVer" style="font-size:12px;font-weight:400;color:var(--muted)"></small></h2>
+    <div class="field"><label for="sBackend">Nguồn video</label><select id="sBackend"><option value="onedrive">OneDrive</option><option value="telegram">Telegram</option></select><small>Chọn đúng nơi app Windows / ESP32 đang lưu video. Đổi qua lại lúc nào cũng được.</small></div>
+    <div id="odFields">
     <div class="field"><label for="sClient">Client ID (Application ID của app trên Microsoft Entra ID)</label><input id="sClient" placeholder="vd: 1a2b3c4d-1234-5678-9abc-def012345678" autocomplete="off" spellcheck="false"></div>
     <div class="field"><label for="sTenant">Tenant</label><input id="sTenant" spellcheck="false"><small>Tên miền hoặc Tenant ID của công ty.</small></div>
     <div class="field"><label for="sRoot">Thư mục gốc trên OneDrive</label><input id="sRoot" spellcheck="false"><small>Thư mục chứa các thư mục camera. Ghi <b>approot</b> nếu app chỉ có quyền Files.ReadWrite.AppFolder.</small></div>
     <div class="field"><label for="sScopes">Quyền (scope)</label><input id="sScopes" spellcheck="false"></div>
     <div class="field"><label for="sDrive">Drive ID</label><input id="sDrive" spellcheck="false" placeholder="để trống = OneDrive của người đăng nhập"></div>
     <div class="field"><label for="sRedirect">Redirect URI cần khai báo trong app (loại Single-page application)</label><div class="copyrow"><input id="sRedirect" readonly><button type="button" id="copyRedirect" class="btn">Sao chép</button></div></div>
+    </div>
+    <div id="tgFields" hidden>
+    <div class="field"><label for="sTgToken">Bot token (giống trong app Windows / config.h của ESP32)</label><div class="copyrow"><input id="sTgToken" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AAH…"><button type="button" id="sTgShow" class="btn">Hiện</button></div><small>Chỉ lưu trong trình duyệt này, không gửi đi đâu ngoài Telegram.</small></div>
+    <div class="field"><label for="sTgChat">Chat ID</label><div class="copyrow"><input id="sTgChat" autocomplete="off" spellcheck="false" placeholder="vd: 123456789 hoặc -100…"><button type="button" id="sTgFind" class="btn">Tìm</button><button type="button" id="sTgCheck" class="btn">Kiểm tra</button></div><small id="tgStatus">Chat mà bot gửi video vào. Trang chỉ đọc, không gửi hay xoá gì trong chat.</small></div>
+    </div>
     <div class="row-end">
       <button type="button" id="sLogout" class="btn" style="margin-right:auto" hidden>Đăng xuất</button>
       <button type="button" id="sReset" class="btn">Mặc định</button>
@@ -236,7 +285,7 @@ const CONFIG = {
   scopes: 'Files.Read',                    // quyền Microsoft Graph xin khi đăng nhập
   driveId: '',                             // để trống = OneDrive của người đăng nhập
 };
-const APP_VERSION = '2026-12-08 (xem nhiều camera)';
+const APP_VERSION = '2026-12-10 (OneDrive hoặc Telegram, sự kiện camera)';
 const REFRESH_MS = 30000;                  // chu kỳ tìm clip mới khi đang xem ngày hôm nay
 const POOL = 4;                            // số thẻ video nạp trước để chuyển clip liền mạch
 const GRID_KEY = '*grid*';                 // giá trị trong ô chọn camera = xem lưới tất cả camera
@@ -245,7 +294,8 @@ const GRID_POOL = 3;                       // số thẻ video nạp trước ch
 const GAP_HOLD_MS = 1500;                  // clip sau bắt đầu trễ hơn mức này so với clip trước = có khoảng trống
 const GRAPH = window.CAM_GRAPH_BASE || 'https://graph.microsoft.com/v1.0';
 const LOGIN = window.CAM_LOGIN_BASE || 'https://login.microsoftonline.com';
-const K = { set: 'camviewer.settings', auth: 'camviewer.auth', pkce: 'camviewer.pkce', last: 'camviewer.last', resume: 'camviewer.resume', sound: 'camviewer.sound' };
+const TG_API = window.CAM_TG_BASE || 'https://api.telegram.org';
+const K = { set: 'camviewer.settings', auth: 'camviewer.auth', pkce: 'camviewer.pkce', last: 'camviewer.last', resume: 'camviewer.resume', sound: 'camviewer.sound', ev: 'camviewer.events' };
 
 /* ----------------------------- tiện ích ----------------------------- */
 const $ = (s) => document.querySelector(s);
@@ -304,6 +354,56 @@ function folderKeysForDay(start, end) {
   const l = (d) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
   return [...new Set([u(new Date(start)), u(new Date(end - 1)), l(new Date(start))])];
 }
+/* ------------------------------ sự kiện camera ------------------------------
+   Mỗi tiền tố camera (imou6_cam01, imou7_cam01…) mỗi ngày UTC có thể có một file sự kiện, UTF-8:
+     IMOU-EVENTS 1 <tiền tố> <yyyyMMdd>
+     <giây Unix lúc bắt đầu (UTC)> Tab <số giây kéo dài, 0 = chưa rõ/đang diễn ra> Tab <loại> Tab <mã sự kiện của camera>
+   loại: p người, v xe, s âm thanh, m chuyển động, o khác. Cùng một sự kiện có thể ghi 2 lần (lúc bắt đầu
+   với 0 giây, lúc kết thúc với độ dài thật): gộp theo giờ|loại|mã, giữ độ dài lớn nhất.
+   OneDrive: <thư mục camera>/<tiền tố>_<yyyyMMdd>/<tiền tố>_<yyyyMMdd>.events.txt
+   Telegram: dòng "e" trong head của máy ghi trỏ tới file có cùng nội dung.
+   Không có file sự kiện (đa số các ngày, dữ liệu cũ) thì trang chạy y như trước. */
+const EV_TYPES = {
+  p: { label: 'Người', color: '#ff5a4f' },
+  v: { label: 'Xe', color: '#b07cff' },
+  s: { label: 'Âm thanh', color: '#45c8ff' },
+  m: { label: 'Chuyển động', color: '#ffb020' },
+  o: { label: 'Khác', color: '#9aa3b5' },
+};
+const EV_ORDER = ['p', 'v', 's', 'm', 'o'];
+const EV_DEFAULT = 'pvs';                  // chuyển động và khác tắt sẵn (quá nhiều)
+const EV_PRE = 3000;                       // nhảy tới sự kiện: xem từ 3 giây trước đó
+const EV_REFRESH_MS = 20000;               // đang xem hôm nay: đọc lại file sự kiện tối đa mỗi 20 giây
+function parseEvents(text) {
+  const lines = String(text || '').replace(/^\uFEFF/, '').split('\n'), out = [];
+  const h = (lines[0] || '').trim().split(/\s+/);
+  if (h[0] !== 'IMOU-EVENTS' || h[1] !== '1') return out;   // không phải file sự kiện hoặc phiên bản lạ: bỏ qua
+  for (let i = 1; i < lines.length; i++) {
+    const f = lines[i].replace(/\r$/, '').split('\t');
+    if (f.length < 3 || !/^\d{1,12}$/.test(f[0]) || !/^\d{1,9}$/.test(f[1])) continue;   // dòng hỏng: bỏ qua
+    const ty = f[2].trim().toLowerCase();
+    if (!/^[a-z]{1,16}$/.test(ty)) continue;
+    out.push({ t: Number(f[0]) * 1000, dur: Number(f[1]), type: EV_TYPES[ty] ? ty : 'o', code: (f[3] || '').trim() });
+  }
+  return out;
+}
+function mergeEvents(list) {
+  const m = new Map();
+  for (const e of list) {
+    const k = `${e.t}|${e.type}|${e.code}`, o = m.get(k);
+    if (!o) m.set(k, Object.assign({}, e)); else if (e.dur > o.dur) o.dur = e.dur;
+  }
+  return [...m.values()].sort((a, b) => a.t - b.t || EV_ORDER.indexOf(a.type) - EV_ORDER.indexOf(b.type));
+}
+// có clip nào phủ khoảng [a, b] (ms) không; clips xếp theo giờ bắt đầu
+function hasVideoAt(clips, a, b) {
+  let lo = 0, hi = clips.length - 1, k = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (clips[mid].t <= b) { k = mid; lo = mid + 1; } else hi = mid - 1; }
+  for (let i = k; i >= 0 && clips[i].t > a - 600000; i--) if (clips[i].t + (clips[i].dur || 8) * 1000 > a) return true;
+  return false;
+}
+const fmtDur = (s) => !s ? '–' : s < 60 ? `${s} giây` : s < 3600 ? `${Math.floor(s / 60)} phút${s % 60 ? ` ${s % 60} giây` : ''}` : `${Math.floor(s / 3600)} giờ ${Math.floor(s % 3600 / 60)} phút`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function b64url(buf) {
   let s = ''; for (const x of new Uint8Array(buf)) s += String.fromCharCode(x);
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -485,10 +585,13 @@ const Drive = {
     }
     return days;
   },
+  evItems: new Map(),   // id thư mục ngày -> các file *.events.txt trong đó (ghi lại lúc liệt kê clip)
+  evCache: new Map(),   // id|eTag|cỡ -> nội dung file sự kiện
   async clipsOf(folderId) {
-    const items = await this.children(`${this.base()}/items/${folderId}`, 'id,name,size,file,video');
-    const clips = [];
+    const items = await this.children(`${this.base()}/items/${folderId}`, 'id,name,size,file,video,eTag');
+    const clips = [], evs = [];
     for (const it of items) {
+      if (it.file && /\.events\.txt$/i.test(it.name)) { evs.push({ id: it.id, name: it.name, key: `${it.id}|${it.eTag || ''}|${it.size || 0}` }); continue; }   // file sự kiện, không phải clip
       if (!it.file || !/\.(mp4|m4v|mov|webm)$/i.test(it.name)) continue;
       const t = parseClipTime(it.name);
       if (t == null) continue;
@@ -496,7 +599,32 @@ const Drive = {
       if (it.video && it.video.duration > 300) c.realDur = it.video.duration / 1000;
       clips.push(c);
     }
+    this.evItems.set(folderId, evs);
     return clips;
+  },
+  // Nội dung các file sự kiện của một camera trong các ngày UTC cho trước (không có thì []).
+  async eventsFor(cam, keys) {
+    const files = [];
+    for (const k of keys) for (const f of cam.days[k] || []) {
+      if (!this.evItems.has(f.id)) await this.clipsOf(f.id);   // bình thường đã có từ lúc liệt kê clip
+      files.push(...(this.evItems.get(f.id) || []));
+    }
+    const need = files.filter((it) => !this.evCache.has(it.key));
+    if (need.length) {
+      const refs = need.map((it) => ({ id: it.id }));
+      await this.refreshUrls(refs);   // link tải giống clip
+      await Promise.all(need.map(async (it, i) => {
+        try {
+          if (!refs[i].url) throw new Error('không lấy được link tải');
+          const r = await fetch(refs[i].url, { credentials: 'omit' });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const text = await r.text();
+          for (const k of this.evCache.keys()) if (k.startsWith(it.id + '|')) this.evCache.delete(k);   // bản cũ của file này
+          this.evCache.set(it.key, text);
+        } catch (e) { console.warn('OneDrive: không đọc được file sự kiện', it.name, e); }
+      }));
+    }
+    return files.map((it) => this.evCache.get(it.key)).filter(Boolean);
   },
   // Lấy link tải (tồn tại vài phút) cho nhiều clip cùng lúc bằng $batch
   async refreshUrls(clips, depth = 0) {
@@ -526,6 +654,193 @@ const Drive = {
   },
 };
 
+/* ------------------------- Telegram (tuỳ chọn, thay cho OneDrive) -------------------------
+   App Windows / ESP32 gửi clip vào một chat bằng bot và giữ "mục lục" IMOUTG 1:
+   tin chữ được ghim (mỗi máy ghi một dòng "<mã máy> <message_id> <file_id head>")
+   -> file head: d = ngày đã gộp (file ngày), p = phần (file liệt kê clip của một giờ)
+   -> file phần: "c <tên clip> <file_id> <byte>". Các cột trong file cách nhau bằng Tab. */
+const TG_REG_LINE = /^([A-Za-z0-9_-]{1,40}) (\d{1,15}) ([A-Za-z0-9_-]{10,250})$/;
+function tgMessage(status, desc) {
+  const d = desc || `HTTP ${status}`, l = d.toLowerCase();
+  if (status === 401 || status === 404 && /not found/.test(l) && !/chat/.test(l)) return 'Bot token Telegram không đúng. Kiểm tra lại trong Cài đặt (lấy từ @BotFather).';
+  if (/chat not found/.test(l)) return 'Không tìm thấy chat Telegram: Chat ID sai, hoặc bot chưa ở trong chat đó. Kiểm tra lại trong Cài đặt.';
+  if (/file is too big/.test(l)) return 'Clip lớn hơn 20 MB: Telegram không cho bot tải về để xem.';
+  if (status === 403) return 'Bot không có quyền đọc chat này (bị chặn hoặc đã bị xoá khỏi nhóm).';
+  return `Telegram báo lỗi: ${d}`;
+}
+const TgDrive = {
+  name: 'Telegram',
+  docs: new Map(),   // file_id -> Promise<nội dung>; file của Telegram không đổi nội dung (sửa mục lục = file_id mới)
+  reg: null, regTime: 0, regP: null,
+  cfg() { const s = settings(); return { token: (s.tgToken || '').trim(), chat: (s.tgChat || '').trim() }; },
+  configured() { const c = this.cfg(); return !!(c.token && c.chat); },
+  async api(method, params = {}, attempt = 0) {
+    const { token } = this.cfg();
+    let res, j = {};
+    try {
+      res = await fetch(`${TG_API}/bot${token}/${method}`, { method: 'POST', body: new URLSearchParams(params) });
+      j = await res.json().catch(() => ({}));
+    } catch (e) {
+      if (attempt < 3) { await sleep(800 * (attempt + 1)); return this.api(method, params, attempt + 1); }
+      throw new Error('Mất kết nối tới Telegram. Kiểm tra mạng.');
+    }
+    if (res.ok && j.ok) return j.result;
+    if ((res.status === 429 || res.status >= 500) && attempt < 5) {
+      await sleep(Math.min(Number(j.parameters?.retry_after) || 2 ** attempt, 30) * 1000);
+      return this.api(method, params, attempt + 1);
+    }
+    const err = new Error(tgMessage(res.status, j.description)); err.tg = true; err.tgStatus = res.status; err.desc = j.description || '';
+    throw err;
+  },
+  fileUrl(path) { return `${TG_API}/file/bot${this.cfg().token}/${path}`; },
+  text(fileId) {
+    if (!this.docs.has(fileId)) {
+      const p = (async () => {
+        const f = await this.api('getFile', { file_id: fileId });
+        let r;
+        try { r = await fetch(this.fileUrl(f.file_path), { credentials: 'omit' }); } catch (e) { throw new Error('Mất kết nối tới Telegram. Kiểm tra mạng.'); }
+        if (!r.ok) { const err = new Error(`Không tải được mục lục video từ Telegram (HTTP ${r.status})`); err.tg = true; throw err; }
+        return r.text();
+      })();
+      p.catch(() => this.docs.delete(fileId));
+      this.docs.set(fileId, p);
+    }
+    return this.docs.get(fileId);
+  },
+  // Tin được ghim: danh sách máy ghi và head của từng máy.
+  async registry(force = false) {
+    if (!force && this.reg && Date.now() - this.regTime < 5000) return this.reg;
+    if (!this.regP) {
+      this.regP = this.api('getChat', { chat_id: this.cfg().chat }).then((chat) => {
+        const text = chat.pinned_message?.text || '', out = [];
+        if (text.startsWith('IMOUTG 1')) for (const l of text.split('\n')) { const m = l.trim().match(TG_REG_LINE); if (m) out.push({ writer: m[1], msg: m[2], fid: m[3] }); }
+        this.reg = out; this.regTime = Date.now();
+        return out;
+      }).finally(() => { this.regP = null; });
+    }
+    return this.regP;
+  },
+  // Gom head của mọi máy ghi thành danh sách camera, mỗi camera có các "thư mục ngày" giống OneDrive.
+  async entries(force) {
+    const reg = await this.registry(force), out = [];
+    await Promise.all(reg.map(async (w) => {
+      let body;
+      try { body = await this.text(w.fid); } catch (e) { console.warn('Telegram head', w.writer, e); return; }
+      const lines = body.split('\n');
+      if (!lines[0].startsWith('IMOUTG-HEAD 1')) return;
+      for (const l of lines.slice(1)) {
+        const f = l.replace(/\r$/, '').split('\t');
+        if (f[0] === 'd' && f.length >= 8) out.push({ folder: f[1], prefix: f[2], day: f[3], id: `d:${f[5]}`, name: `${f[2]}_${f[3]} (${w.writer})` });
+        else if (f[0] === 'p' && f.length >= 9) out.push({ folder: f[1], prefix: f[2], day: f[3], id: `p:${f[6]}`, name: `${f[2]}_${f[3]}_${f[4]} (${w.writer})` });
+      }
+    }));
+    return out;
+  },
+  async discover() {
+    const cams = new Map();
+    for (const e of await this.entries(true)) {
+      if (!/^\d{8}$/.test(e.day)) continue;
+      const prefix = camPrefix(e.prefix), key = e.folder + '|' + prefix;
+      if (!cams.has(key)) cams.set(key, { key, folder: e.folder, prefix, src: 'telegram', days: {} });
+      (cams.get(key).days[e.day] ||= []).push({ id: e.id, name: e.name });
+    }
+    const list = [...cams.values()].sort((a, b) => a.key.localeCompare(b.key, undefined, { numeric: true }));
+    const per = {}; list.forEach((c) => { per[c.folder] = (per[c.folder] || 0) + 1; });
+    list.forEach((c) => { c.label = per[c.folder] > 1 ? `${c.folder} · ${c.prefix}` : c.folder; });
+    return list;
+  },
+  async dayFolders(cam) {
+    const days = {};
+    for (const e of await this.entries(false)) {
+      if (e.folder === cam.folder && camPrefix(e.prefix) === cam.prefix) (days[e.day] ||= []).push({ id: e.id, name: e.name });
+    }
+    return days;
+  },
+  // Dòng "e <thư mục> <tiền tố> <yyyyMMdd> <message_id> <file_id> <số sự kiện>" trong head: file sự kiện của
+  // một camera một ngày UTC. Head cũ không có dòng này vẫn đọc như trước (entries() chỉ lấy dòng d và p).
+  async evEntries() {
+    const reg = this.reg || await this.registry(false), out = [];   // dùng sổ đăng ký vừa đọc cùng danh sách clip
+    await Promise.all(reg.map(async (w) => {
+      let body;
+      try { body = await this.text(w.fid); } catch (e) { return; }
+      const lines = body.split('\n');
+      if (!lines[0].startsWith('IMOUTG-HEAD 1')) return;
+      for (const l of lines.slice(1)) {
+        const f = l.replace(/\r$/, '').split('\t');
+        if (f[0] === 'e' && f.length >= 6 && /^\d{8}$/.test(f[3]) && f[5]) out.push({ folder: f[1], prefix: f[2], day: f[3], fid: f[5], writer: w.writer });
+      }
+    }));
+    return out;
+  },
+  // Nội dung các file sự kiện của một camera trong các ngày UTC cho trước; nhiều máy ghi cùng một ngày thì lấy hết.
+  async eventsFor(cam, keys) {
+    const bad = this.evBad ||= new Set();   // file_id Telegram báo không còn: khỏi thử lại mỗi lần làm mới
+    const ents = (await this.evEntries()).filter((e) => e.folder === cam.folder && camPrefix(e.prefix) === cam.prefix && keys.includes(e.day) && !bad.has(e.fid));
+    const texts = await Promise.all(ents.map((e) => this.text(e.fid).catch((err) => {
+      if (err.tg && err.tgStatus === 400) bad.add(e.fid);
+      console.warn('Telegram: không đọc được file sự kiện', e.prefix, e.day, e.writer, err); return '';
+    })));
+    return texts.filter(Boolean);
+  },
+  partClips(body) {
+    const clips = [];
+    for (const l of body.split('\n').slice(1)) {
+      const f = l.replace(/\r$/, '').split('\t');
+      if (f[0] !== 'c' || f.length < 4) continue;
+      const t = parseClipTime(f[1]);
+      if (t == null) continue;
+      clips.push({ id: 'tg:' + f[1], name: f[1], size: Number(f[3]) || 0, t, fid: f[2] });
+    }
+    return clips;
+  },
+  async clipsOf(id) {
+    const kind = id.slice(0, 2), fid = id.slice(2), body = await this.text(fid);
+    if (kind === 'p:') return this.partClips(body);
+    const parts = body.split('\n').slice(1).map((l) => l.replace(/\r$/, '').split('\t')).filter((f) => f[0] === 'p' && f.length >= 6);
+    return (await Promise.all(parts.map(async (f) => this.partClips(await this.text(f[3]))))).flat();
+  },
+  // Link tải clip: getFile cho mỗi clip (link dùng được ít nhất 1 giờ).
+  async refreshUrls(clips) {
+    let i = 0;
+    const one = async () => {
+      while (i < clips.length) {
+        const c = clips[i++];
+        try {
+          const f = await this.api('getFile', { file_id: c.fid });
+          c.url = this.fileUrl(f.file_path); c.urlTime = Date.now(); c.ttl = 50 * 60000;
+        } catch (e) {
+          if (e.tg && e.tgStatus === 400) { c.bad = true; if (/too big/i.test(e.desc)) toast(e.message, 6000); }
+          else throw e;
+        }
+      }
+    };
+    await Promise.all([one(), one(), one(), one()]);
+  },
+  // Nút Kiểm tra / Tìm trong Cài đặt (dùng giá trị đang nhập, chưa lưu).
+  async check(token, chat) {
+    const call = async (m, p) => {
+      const r = await fetch(`${TG_API}/bot${token}/${m}`, { method: 'POST', body: new URLSearchParams(p || {}) });
+      const j = await r.json().catch(() => ({}));
+      if (!j.ok) throw new Error(tgMessage(r.status, j.description));
+      return j.result;
+    };
+    const me = await call('getMe');
+    if (!chat) {
+      const ups = await call('getUpdates', { limit: 100, timeout: 0 }), seen = new Map();
+      for (const u of ups) for (const k of ['message', 'channel_post', 'my_chat_member', 'edited_message']) {
+        const c = u[k]?.chat; if (c && !seen.has(String(c.id))) seen.set(String(c.id), `${c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || c.id} (${c.type})`);
+      }
+      return { bot: me.username, chats: [...seen] };
+    }
+    const c = await call('getChat', { chat_id: chat });
+    const text = c.pinned_message?.text || '';
+    const writers = text.startsWith('IMOUTG 1') ? text.split('\n').filter((l) => TG_REG_LINE.test(l.trim())).length : 0;
+    return { bot: me.username, chat: c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || String(c.id), type: c.type, writers };
+  },
+};
+const Store = settings().backend === 'telegram' ? TgDrive : Drive;   // nơi đọc video, chọn trong Cài đặt
+const SRC_NAME = Store === TgDrive ? 'Telegram' : 'OneDrive';
+
 /* ---------------- nguồn video: tải trước vào bộ nhớ (blob) hoặc phát thẳng ---------------- */
 class Source {
   constructor() {
@@ -537,8 +852,8 @@ class Source {
     this.protect = new Set(); this.okOnce = false; this.urlTTL = 100000;
     this.onMode = null;
   }
-  fresh(c) { return !!c.url && Date.now() - (c.urlTime || 0) < this.urlTTL; }
-  async ensureUrls(clips) { const need = clips.filter((c) => !c.bad && !this.fresh(c)); if (need.length) await Drive.refreshUrls(need); }
+  fresh(c) { return !!c.url && Date.now() - (c.urlTime || 0) < (c.ttl || this.urlTTL); }
+  async ensureUrls(clips) { const need = clips.filter((c) => !c.bad && !this.fresh(c)); if (need.length) await Store.refreshUrls(need); }
   cached(c) { const e = this.cache.get(c.id); if (e) { e.used = performance.now(); return e.url; } return null; }
   get(c, urgent = false) {
     if (this.mode === 'direct') return this.directUrl(c);
@@ -569,7 +884,7 @@ class Source {
       if (!this.okOnce) { this.setMode('direct'); return this.directUrl(c); }
       throw e;
     }
-    if ([401, 403, 404, 410].includes(res.status)) { c.url = null; await this.ensureUrls([c]); if (!c.url) throw new Error('Clip không còn trên OneDrive'); res = await fetch(c.url, { credentials: 'omit' }); }
+    if ([401, 403, 404, 410].includes(res.status)) { c.url = null; await this.ensureUrls([c]); if (!c.url) throw new Error(`Clip không còn trên ${SRC_NAME}`); res = await fetch(c.url, { credentials: 'omit' }); }
     if (!res.ok) throw new Error('Tải clip lỗi ' + res.status);
     let blob = await res.blob();
     if (blob.type !== 'video/mp4' && /\.mp4$/i.test(c.name)) blob = new Blob([blob], { type: 'video/mp4' });
@@ -817,10 +1132,12 @@ class Timeline {
     this.c = canvas; this.g = canvas.getContext('2d'); this.cb = cb;
     this.center = Date.now(); this.span = 3600000; this.dayStart = 0; this.dayEnd = 0; this.spans = []; this.lanes = null; this.laneFocus = 0;
     this.pts = new Map(); this.drag = null; this.pinch = null; this.dirty = true;
+    this.events = []; this.hov = null;   // vạch sự kiện camera: {t, end, lane, color, label, ev}
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
     canvas.addEventListener('pointerup', (e) => this.up(e));
     canvas.addEventListener('pointercancel', (e) => this.up(e, true));
+    canvas.addEventListener('pointerleave', () => this.hover(null));
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomBy(e.deltaY > 0 ? 1.25 : 0.8); }, { passive: false });
     new ResizeObserver(() => { this.dirty = true; this.draw(); }).observe(canvas);
   }
@@ -832,6 +1149,40 @@ class Timeline {
   setDay(a, b) { this.dayStart = a; this.dayEnd = b; this.center = this.clamp(this.center); this.dirty = true; }
   setSpans(s) { this.spans = s; this.lanes = null; this.dirty = true; }
   setLanes(lanes, focus) { this.lanes = lanes; this.laneFocus = focus; this.dirty = true; }   // lưới: mỗi camera một làn
+  setEvents(evs) { this.events = evs; this.dirty = true; if (this.hov) this.hover(null); }
+  // chỗ vẽ vạch sự kiện: xem 1 camera = dải ngay dưới thanh clip; lưới = phần dưới làn của camera đó
+  evBox(ev, W, H) {
+    const barY = 30, barH = H - 42, n = this.lanes && this.lanes.length ? this.lanes.length : 0;
+    let y, h;
+    if (ev.lane >= 0 && n) {
+      if (ev.lane >= n) return null;
+      const lh = barH / n, inner = Math.max(1, lh - (n > 1 ? 1 : 0));
+      h = Math.max(2, Math.round(inner * 0.4)); y = barY + ev.lane * lh + inner - h;
+    } else {
+      if (ev.lane >= 0 && ev.lane !== this.laneFocus) return null;   // lưới chưa có làn: chỉ camera đang chọn
+      y = barY + barH + 2; h = Math.max(2, H - y - 2);
+    }
+    let x = this.tToX(ev.t), w = (ev.end - ev.t) / this.mpp();
+    if (w < 2) { x -= (2 - w) / 2; w = 2; }   // chưa rõ độ dài hoặc quá ngắn: vạch mảnh 2 px
+    return { x, y, w, h };
+  }
+  evHit(x, y, touch) {   // vạch sự kiện dưới con trỏ / ngón tay (gần nhất theo chiều ngang)
+    if (!this.events.length) return null;
+    const W = this.W(), H = this.c.clientHeight || 86, tx = touch ? 12 : 4, ty = touch ? 10 : 3;
+    let best = null, bd = Infinity;
+    for (const ev of this.events) {
+      const b = this.evBox(ev, W, H);
+      if (!b || y < b.y - ty || y > b.y + b.h + ty) continue;
+      const d = x < b.x ? b.x - x : x > b.x + b.w ? x - b.x - b.w : 0;
+      if (d <= tx && d <= bd) { bd = d; best = ev; }   // trùng nhau: vạch vẽ sau (người, xe) thắng
+    }
+    return best;
+  }
+  hover(ev, x) {
+    if (ev === this.hov) return;
+    this.hov = ev; this.c.style.cursor = ev ? 'pointer' : '';
+    this.cb.evHover?.(ev, x);
+  }
   setCenter(t) { if (this.drag || this.pinch) return; if (Math.abs(t - this.center) >= this.mpp() * 0.5) { this.center = this.clamp(t); this.dirty = true; } }
   zoomBy(f) { this.setSpan(this.span * f); }
   step(dir) {   // dir < 0: phóng to (khoảng ngắn hơn), dir > 0: thu nhỏ
@@ -841,13 +1192,20 @@ class Timeline {
   }
   setSpan(s) { this.span = Math.min(Math.max(s, ZOOMS[0]), ZOOMS[ZOOMS.length - 1]); this.dirty = true; this.cb.zoom?.(this.span); this.draw(); }
   down(e) {
+    this.hover(null);
     this.c.setPointerCapture(e.pointerId);
     this.pts.set(e.pointerId, e.clientX);
     if (this.pts.size === 2) { const [a, b] = [...this.pts.values()]; this.pinch = { d: Math.abs(a - b) || 1, s: this.span }; this.drag = null; }
     else if (this.pts.size === 1) { this.drag = { x: e.clientX, c: this.center, moved: false }; this.c.classList.add('drag'); }
   }
   move(e) {
-    if (!this.pts.has(e.pointerId)) return;
+    if (!this.pts.has(e.pointerId)) {   // chuột lướt qua (không bấm): hiện nhãn của vạch sự kiện
+      if (e.pointerType === 'mouse' && !this.pts.size && (this.events.length || this.hov)) {
+        const r = this.c.getBoundingClientRect(), x = e.clientX - r.left;
+        this.hover(this.evHit(x, e.clientY - r.top, false), x);
+      }
+      return;
+    }
     this.pts.set(e.pointerId, e.clientX);
     if (this.pinch && this.pts.size >= 2) { const [a, b] = [...this.pts.values()]; this.setSpan(this.pinch.s * this.pinch.d / (Math.abs(a - b) || 1)); return; }
     if (!this.drag) return;
@@ -862,7 +1220,12 @@ class Timeline {
     const d = this.drag; this.drag = null; this.c.classList.remove('drag'); this.cb.dragging?.(null);
     if (!d || cancel) return;
     if (d.moved) this.cb.seek?.(this.center);
-    else { const r = this.c.getBoundingClientRect(); const t = this.clamp(this.xToT(e.clientX - r.left)); this.center = t; this.dirty = true; this.cb.seek?.(t); }
+    else {
+      const r = this.c.getBoundingClientRect();
+      const hit = this.events.length && this.cb.evTap ? this.evHit(e.clientX - r.left, e.clientY - r.top, e.pointerType !== 'mouse') : null;
+      if (hit) { this.cb.evTap(hit); return; }   // bấm/chạm vào vạch sự kiện: xem sự kiện đó
+      const t = this.clamp(this.xToT(e.clientX - r.left)); this.center = t; this.dirty = true; this.cb.seek?.(t);
+    }
   }
   draw() {
     if (!this.dirty) return;
@@ -886,6 +1249,16 @@ class Timeline {
       const n = this.lanes.length, lh = barH / n;
       this.lanes.forEach((spans, k) => { g.fillStyle = k === this.laneFocus ? '#2f7ff5' : 'rgba(47,127,245,.42)'; bars(spans, barY + k * lh, Math.max(1, lh - (n > 1 ? 1 : 0))); });
     } else { g.fillStyle = '#2f7ff5'; bars(this.spans, barY, barH); }
+    if (this.events.length) {   // sự kiện camera: vẽ sau thanh clip, trước vạch giờ và kim giờ
+      const inLane = this.lanes && this.lanes.length;
+      for (const ev of this.events) {
+        const b = this.evBox(ev, W, H);
+        if (!b || b.x + b.w < 0 || b.x > W) continue;
+        const x1 = Math.max(-1, b.x), x2 = Math.min(W + 1, b.x + b.w);
+        if (inLane && ev.lane >= 0) { g.fillStyle = '#12151b'; g.fillRect(x1, b.y - 1, x2 - x1, 1); }   // viền tối tách khỏi thanh clip
+        g.fillStyle = ev.color; g.fillRect(x1, b.y, x2 - x1, b.h);
+      }
+    }
     const steps = [10e3, 30e3, 60e3, 2 * 60e3, 5 * 60e3, 10 * 60e3, 15 * 60e3, 30 * 60e3, 3600e3, 2 * 3600e3, 3 * 3600e3, 6 * 3600e3];
     const minor = steps.find((s) => s / mpp >= 10) || steps[steps.length - 1];
     const major = steps.find((s) => s / mpp >= 78) || steps[steps.length - 1];
@@ -1250,17 +1623,27 @@ const vz = new VideoZoom($('#stage'), $('#vwrap'), {
 const timeline = new Timeline($('#tl'), {
   seek: (t) => App.seek(t),
   zoom: () => App.zoomLabel(),
-  dragging: (t) => { const b = $('#tlbubble'); if (t == null) b.style.display = 'none'; else { b.textContent = fmtTime(t); b.style.display = 'block'; } },
+  dragging: (t) => App.bubble(t == null ? null : fmtTime(t)),
+  evHover: (ev, x) => App.bubble(ev ? ev.label : null, x, ev && ev.color),
+  evTap: (ev) => { App.gotoEvent(ev.ev); App.bubble(ev.label, null, ev.color, 2000); },
 });
 
 const App = {
   cams: [], cam: null, grid: null, date: null, dayStart: 0, dayEnd: 0, loadSeq: 0, liveTimer: null, busyApp: false, busyPlayer: false, _last: {},
+  // sự kiện camera của ngày đang xem: evByCam[k] = sự kiện của camera thứ k (viewCams), evVis = đã lọc theo loại
+  evByCam: [], evAll: [], evVis: [], evAt: 0, evTypes: new Set(), evListOpen: false, _evJump: null, _evSig: '',
 
   async start() {
     $('#appVer').textContent = `· phiên bản ${APP_VERSION}`; console.info('Xem lại camera, phiên bản', APP_VERSION);
     this.bindUI();
     this.zoomLabel(); this.renderPlay();
     requestAnimationFrame(() => this.tick());
+    if (Store === TgDrive) {   // Telegram: không cần đăng nhập Microsoft
+      this.renderAccount();
+      if (!TgDrive.configured()) { this.message('Chưa nhập bot token và Chat ID của Telegram.\nBấm nút Cài đặt (góc trên bên phải).'); this.openSettings(); return; }
+      this.boot();
+      return;
+    }
     if (location.protocol === 'file:') { this.showLogin('Đang mở trực tiếp file index.html nên không đăng nhập được.\nHãy chạy file chay_xem_camera.bat (mở http://localhost:8765/) hoặc đưa trang lên máy chủ web.'); $('#loginBtn').disabled = true; return; }
     try { await Auth.handleRedirect(); } catch (e) { this.showLogin(e instanceof AuthError ? authMessage(e) : e.message); return; }
     if (!settings().clientId) { this.showLogin('', true); return; }
@@ -1304,6 +1687,16 @@ const App = {
     $('#vzOut').addEventListener('click', () => vz.step(-1));
     $('#vzLbl').addEventListener('click', () => vz.reset(true));
     $('#vzBadge').addEventListener('click', (e) => { e.stopPropagation(); vz.reset(true); });
+    // sự kiện camera: nút lọc theo loại, sự kiện trước/sau, danh sách (lưu lựa chọn trong trình duyệt)
+    const evp = LS.get(K.ev, {}) || {};
+    this.evTypes = new Set(String(typeof evp.types === 'string' ? evp.types : EV_DEFAULT).split('').filter((c) => EV_TYPES[c]));
+    this.evListOpen = !!evp.list;
+    $('#evChips').innerHTML = EV_ORDER.map((t) => `<button type="button" class="chip" data-t="${t}" style="--c:${EV_TYPES[t].color}" title="Ẩn/hiện sự kiện ${EV_TYPES[t].label.toLowerCase()}" aria-pressed="false"><i></i>${EV_TYPES[t].label} <b>0</b></button>`).join('');
+    $('#evChips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) this.toggleEvType(b.dataset.t); });
+    $('#evPrev').addEventListener('click', () => this.stepEvent(-1));
+    $('#evNext').addEventListener('click', () => this.stepEvent(1));
+    $('#evListBtn').addEventListener('click', () => this.toggleEvList());
+    $('#evlist').addEventListener('click', (e) => { const r = e.target.closest('.evrow'); if (r) this.gotoEvent(this.evVis[Number(r.dataset.i)]); });
     // bấm/chạm 1 lần để phát/dừng do VideoZoom xử lý (để phân biệt với kéo, chụm và chạm đúp)
     $('#stage').addEventListener('dblclick', (e) => { e.preventDefault(); if (!this.grid && vz.lastType === 'mouse' && !e.target.closest('#vzBadge')) this.fullscreen(); });
     document.addEventListener('keydown', (e) => {
@@ -1318,6 +1711,8 @@ const App = {
       else if (/^[nN]$/.test(e.key)) $('#bNextClip').click();
       else if (/^[pP]$/.test(e.key)) $('#bPrevClip').click();
       else if (/^[gG]$/.test(e.key)) this.toggleGrid();
+      else if (e.key === '[') this.stepEvent(-1);
+      else if (e.key === ']') this.stepEvent(1);
       else if (this.grid) return;   // lưới: không phóng to hình
       else if (e.key === '+' || e.key === '=') { e.preventDefault(); vz.step(1); }
       else if (e.key === '-' || e.key === '_') { e.preventDefault(); vz.step(-1); }
@@ -1327,6 +1722,10 @@ const App = {
     $('#sClose').addEventListener('click', () => $('#dlg').close());
     $('#sLogout').addEventListener('click', () => { Auth.clear(); location.reload(); });
     $('#sReset').addEventListener('click', () => { const c = CONFIG; $('#sClient').value = c.clientId; $('#sTenant').value = c.tenant; $('#sRoot').value = c.rootPath; $('#sScopes').value = c.scopes; $('#sDrive').value = c.driveId; });
+    $('#sBackend').addEventListener('change', () => this.showBackendFields());
+    $('#sTgShow').addEventListener('click', () => { const i = $('#sTgToken'); i.type = i.type === 'password' ? 'text' : 'password'; $('#sTgShow').textContent = i.type === 'password' ? 'Hiện' : 'Ẩn'; });
+    $('#sTgCheck').addEventListener('click', () => this.tgCheck(false));
+    $('#sTgFind').addEventListener('click', () => this.tgCheck(true));
     $('#copyRedirect').addEventListener('click', () => { const i = $('#sRedirect'); i.select(); navigator.clipboard?.writeText(i.value).then(() => toast('Đã sao chép Redirect URI'), () => document.execCommand('copy')); });
     player.on.state = () => { this.renderPlay(); if (vz.zoomed) vz.apply(); };   // clip mới có thể khác cỡ hình
     player.on.mute = () => this.renderMute();
@@ -1339,7 +1738,7 @@ const App = {
     player.on.fatal = (m) => this.message(m);
     player.on.needLogin = () => this.fail(new NeedLogin());
     player.on.isLive = () => !!this.liveTimer;
-    source.onMode = (m) => { if (m === 'direct') { toast('Đang phát thẳng từ OneDrive (không chụp ảnh được trong chế độ này)'); this.updateInfo(); } };
+    source.onMode = (m) => { if (m === 'direct') { toast(`Đang phát thẳng từ ${SRC_NAME} (không chụp ảnh được trong chế độ này)`); this.updateInfo(); } };
     document.addEventListener('visibilitychange', () => { if (!document.hidden && this.liveTimer) this.refreshNow(); });
   },
 
@@ -1379,7 +1778,7 @@ const App = {
       isLive: () => !!this.liveTimer,
       needLogin: () => this.fail(new NeedLogin()),
       autoMuted: () => { this.renderMute(); toast('Trình duyệt chặn tự phát có tiếng. Bấm nút loa để bật tiếng.'); },
-      mode: (m) => { if (m === 'direct' && !this._directToast) { this._directToast = true; toast('Đang phát thẳng từ OneDrive (không chụp ảnh được trong chế độ này)'); } this.updateInfo(); },
+      mode: (m) => { if (m === 'direct' && !this._directToast) { this._directToast = true; toast(`Đang phát thẳng từ ${SRC_NAME} (không chụp ảnh được trong chế độ này)`); } this.updateInfo(); },
     });
     this.grid.setRate(player.rate);
     this.grid.sound = !player.muted;
@@ -1419,6 +1818,7 @@ const App = {
   },
   stepClip(d) {
     const g = this.grid;
+    this._evJump = null;
     if (g) {   // lưới: theo clip của ô đang chọn, cả lưới tua theo
       const t = g.focused(), cl = t.p.clips, i = t.p.cur >= 0 ? t.p.cur + d : d > 0 ? g.nextIndex(t, g.T) : -1;
       if (i >= 0 && i < cl.length) g.seek(cl[i].t);
@@ -1439,6 +1839,7 @@ const App = {
   },
   renderAccount() {
     const a = Auth.account(), b = $('#acct');
+    if (Store === TgDrive) { b.hidden = true; b.style.display = 'none'; return; }   // Telegram: không có tài khoản Microsoft
     if (!a) { b.hidden = true; return; }
     b.hidden = false; b.textContent = a.name || a.username; b.title = `${a.username} — bấm để đăng xuất`;
   },
@@ -1481,7 +1882,8 @@ const App = {
     if (e instanceof NeedLogin) { this.saveResume(); player.pause(); this.grid?.pause(); return this.showLogin('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.'); }
     if (e instanceof AuthError) return this.showLogin(authMessage(e));
     let m = e.message || String(e);
-    if (e.status === 404) m = `Không tìm thấy thư mục "${settings().rootPath}" trên OneDrive.\nKiểm tra "Thư mục gốc" trong Cài đặt.`;
+    if (e.tg) m = e.message;
+    else if (e.status === 404) m = `Không tìm thấy thư mục "${settings().rootPath}" trên OneDrive.\nKiểm tra "Thư mục gốc" trong Cài đặt.`;
     else if (e.status === 403) m = 'Không có quyền đọc thư mục này.\nKiểm tra quyền (scope) của app, hoặc ghi "approot" ở Thư mục gốc nếu app chỉ có quyền AppFolder.';
     this.message(m);
   },
@@ -1490,8 +1892,9 @@ const App = {
     $('#login').style.display = 'none';
     this.renderAccount();
     this.message('Đang đọc danh sách camera…'); this.setBusy(true);
-    try { this.cams = await Drive.discover(); } catch (e) { return this.fail(e); }
+    try { this.cams = await Store.discover(); } catch (e) { return this.fail(e); }
     this.setBusy(false);
+    if (!this.cams.length && Store === TgDrive) return this.message('Chưa có video nào trong chat Telegram này (chưa thấy tin mục lục được ghim).\nKiểm tra Chat ID trong Cài đặt, và app Windows / ESP32 đã chuyển sang lưu lên Telegram chưa.');
     if (!this.cams.length) return this.message(`Không thấy thư mục camera nào trong "${settings().rootPath}".\nKiểm tra "Thư mục gốc" trong Cài đặt.`);
     const sel = $('#cam'); sel.innerHTML = '';
     if (this.cams.length > 1) sel.add(new Option(`▦ Tất cả camera (${Math.min(this.cams.length, GRID_MAX)})`, GRID_KEY));
@@ -1534,7 +1937,7 @@ const App = {
     $('#cam').value = k;
     LS.set(K.last, { cam: k });
     const days = this.dayOptions();
-    if (!days.length) { if (this.grid) this.grid.clear(); else player.setClips([]); return this.message('Camera này chưa có video.'); }
+    if (!days.length) { if (this.grid) this.grid.clear(); else player.setClips([]); this.clearEvents(); return this.message('Camera này chưa có video.'); }
     const today = localKey(new Date());
     if (!date || !days.includes(date)) date = days.includes(today) ? today : days[0];
     await this.loadDay(date, abs);
@@ -1552,6 +1955,7 @@ const App = {
     const [y, m, d] = date.split('-').map(Number);
     this.dayStart = new Date(y, m - 1, d).getTime(); this.dayEnd = new Date(y, m - 1, d + 1).getTime();
     timeline.setDay(this.dayStart, this.dayEnd); timeline.setSpans([]);
+    this.clearEvents();
     $('#info').textContent = '';
     this.message('Đang tải danh sách video…'); this.setBusy(true);
     let lists;
@@ -1561,6 +1965,7 @@ const App = {
     this.setBusy(false);
     if (g) g.load(lists); else { player.setClips(lists[0]); timeline.setSpans(buildSpans(lists[0])); }
     this.updateInfo();
+    this.loadEvents(true);   // không chờ: lỗi hay thiếu file sự kiện không ảnh hưởng việc phát clip
     const isToday = date === localKey(new Date());
     if (isToday) this.startLive();
     const all = lists.flat();
@@ -1575,7 +1980,7 @@ const App = {
   },
   async clipsForDay(cam) {
     const folders = folderKeysForDay(this.dayStart, this.dayEnd).flatMap((k) => cam.days[k] || []);
-    const all = (await Promise.all(folders.map((f) => Drive.clipsOf(f.id)))).flat();
+    const all = (await Promise.all(folders.map((f) => Store.clipsOf(f.id)))).flat();
     const seen = new Set();
     const clips = all.filter((c) => c.t >= this.dayStart && c.t < this.dayEnd && !seen.has(c.id) && seen.add(c.id))
       .sort((a, b) => a.t - b.t || a.name.localeCompare(b.name));
@@ -1598,10 +2003,10 @@ const App = {
     const seq = this.loadSeq, g = this.grid;
     try {
       const lists = await Promise.all(this.viewCams().map(async (cam) => {
-        const days = await Drive.dayFolders(cam);
+        const days = await Store.dayFolders(cam);
         cam.days = days;
         const folders = folderKeysForDay(this.dayStart, this.dayEnd).flatMap((k) => days[k] || []);
-        return (await Promise.all(folders.map((f) => Drive.clipsOf(f.id)))).flat();
+        return (await Promise.all(folders.map((f) => Store.clipsOf(f.id)))).flat();
       }));
       if (seq !== this.loadSeq || g !== this.grid) return;
       const wasEmpty = g ? !g.hasClips() : !player.clips.length;
@@ -1620,7 +2025,9 @@ const App = {
           if (g) { g.playing = true; g.seek(first); } else { player.playing = true; player.seekAbs(first); }
           this.renderPlay();
         }
+        if (this.evAll.length) this.renderEvents();   // sự kiện trước đây "không có video" giờ có thể đã có
       }
+      this.loadEvents(false);
     } catch (e) { if (e instanceof NeedLogin) this.fail(e); else console.warn('refresh', e); }
     finally { this._refreshing = false; }
   },
@@ -1655,7 +2062,127 @@ const App = {
   },
   zoomLabel() { const s = timeline.span / 60000; $('#zoomLbl').textContent = s >= 60 ? `${+(s / 60).toFixed(1)} giờ` : `${Math.round(s)} phút`; },
 
+  bubble(text, x, color, ms) {   // nhãn trên thanh thời gian: giờ khi kéo, loại + giờ khi trỏ/chạm vào vạch sự kiện
+    const b = $('#tlbubble');
+    clearTimeout(this._bubT);
+    if (text == null) { b.style.display = 'none'; return; }
+    b.textContent = text; b.style.background = color || ''; b.style.left = ''; b.style.display = 'block';
+    if (x != null) { const W = $('#tlwrap').clientWidth, hw = b.offsetWidth / 2 + 2; b.style.left = `${Math.round(Math.max(hw, Math.min(W - hw, x)))}px`; }
+    if (ms) this._bubT = setTimeout(() => { b.style.display = 'none'; }, ms);
+  },
+
+  /* ------------- sự kiện camera (người, xe, âm thanh, chuyển động, khác) ------------- */
+  clearEvents() { this.evByCam = []; this.evAll = []; this._evJump = null; this.evAt = 0; this.renderEvents(); },
+  // Đọc file sự kiện của các camera đang xem cho ngày đang xem. Không có file thì im lặng; lỗi chỉ ghi ra console.
+  async loadEvents(force) {
+    if (!force && Date.now() - this.evAt < EV_REFRESH_MS) return;
+    this.evAt = Date.now();
+    try {
+      const seq = this.loadSeq, g = this.grid, cams = this.viewCams(), a = this.dayStart, b = this.dayEnd, keys = folderKeysForDay(a, b);
+      if (!cams.length || !Store.eventsFor) return;
+      const lists = await Promise.all(cams.map(async (cam, k) => {
+        try {
+          const texts = await Store.eventsFor(cam, keys);
+          return mergeEvents(texts.flatMap(parseEvents)).filter((e) => e.t >= a && e.t < b).map((e) => Object.assign(e, { k, cam }));
+        } catch (e) { console.warn('Không đọc được sự kiện của camera', cam.label, e); return null; }   // giữ sự kiện đã đọc trước đó
+      }));
+      if (seq !== this.loadSeq || g !== this.grid) return;
+      lists.forEach((l, k) => { if (l) this.evByCam[k] = l; });
+      this.evAll = this.evByCam.flat().sort((x, y) => x.t - y.t || EV_ORDER.indexOf(x.type) - EV_ORDER.indexOf(y.type) || x.k - y.k);
+      this.renderEvents();
+    } catch (e) { console.warn('Sự kiện camera', e); }
+  },
+  renderEvents() {
+    const all = this.evAll;
+    if (!all.length) {   // ngày không có sự kiện (đa số các ngày): giao diện như trước
+      $('#evbar').hidden = true; $('#evlist').hidden = true; this.evVis = [];
+      if (timeline.events.length) timeline.setEvents([]);
+      return;
+    }
+    const g = this.grid, cnt = {};
+    for (const e of all) cnt[e.type] = (cnt[e.type] || 0) + 1;
+    for (const b of document.querySelectorAll('#evChips .chip')) {
+      const on = this.evTypes.has(b.dataset.t);
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+      b.querySelector('b').textContent = cnt[b.dataset.t] || 0;
+    }
+    const vis = this.evVis = all.filter((e) => this.evTypes.has(e.type));
+    for (const e of vis) {   // sự kiện rơi vào chỗ không có video của camera đó
+      const cl = (g ? g.tiles[e.k]?.p.clips : player.clips) || [];
+      e.nv = !hasVideoAt(cl, e.t - 2000, e.t + Math.max(e.dur, 1) * 1000 + 2000);
+    }
+    timeline.setEvents(vis.map((e) => ({
+      t: e.t, end: e.t + e.dur * 1000, lane: g ? e.k : -1, color: EV_TYPES[e.type].color, ev: e,
+      label: `${EV_TYPES[e.type].label} · ${fmtTime(e.t)}${g ? ` · ${e.cam.label}` : ''}`,
+    })).sort((x, y) => EV_ORDER.indexOf(y.ev.type) - EV_ORDER.indexOf(x.ev.type) || x.t - y.t));   // người, xe vẽ sau cùng (nằm trên)
+    $('#evCount').textContent = vis.length;
+    $('#evbar').hidden = false;
+    this.renderEvList();
+  },
+  renderEvList() {
+    const box = $('#evlist'), open = this.evListOpen && this.evAll.length > 0;
+    box.hidden = !open;
+    $('#evListBtn').setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const vis = this.evVis, g = this.grid;
+    const sig = `${this.dayStart}|${!!g}|` + vis.map((e) => `${e.t}${e.type}${e.dur}.${e.k}${e.nv ? '!' : ''}`).join(',');
+    if (sig !== this._evSig) {
+      this._evSig = sig;
+      const st = box.scrollTop;
+      box.innerHTML = vis.length ? vis.map((e, i) => {
+        const T = EV_TYPES[e.type];
+        return `<button type="button" class="evrow${e.nv ? ' nv' : ''}" data-i="${i}"${e.code ? ` title="${esc(e.code)}"` : ''}>`
+          + `<span class="tm">${fmtTime(e.t)}</span><span class="ty" style="--c:${T.color}"><i></i>${T.label}</span>`
+          + `<span class="du"${e.dur ? '' : ' title="Chưa rõ thời lượng"'}>${fmtDur(e.dur)}</span>`
+          + `<span class="mt">${g ? `<span class="cm">${esc(e.cam.label)}</span>` : ''}${e.nv ? '<span class="nvt">không có video</span>' : ''}</span></button>`;
+      }).join('') : '<div class="evnone">Không có sự kiện nào thuộc loại đang chọn.</div>';
+      box.scrollTop = st;
+    }
+    this.markEvent(false);
+  },
+  markEvent(scroll) {   // tô dòng của sự kiện vừa xem trong danh sách
+    const box = $('#evlist'), j = this._evJump;
+    if (box.hidden) return;
+    let cur = null;
+    for (const r of box.children) {
+      const e = this.evVis[Number(r.dataset.i)], on = !!(j && e && e.t === j.t && e.type === j.type && e.k === j.k);
+      r.classList.toggle('cur', on); if (on && !cur) cur = r;
+    }
+    if (cur && scroll && (cur.offsetTop < box.scrollTop || cur.offsetTop + cur.offsetHeight > box.scrollTop + box.clientHeight)) {
+      box.scrollTop = cur.offsetTop - (box.clientHeight - cur.offsetHeight) / 2;
+    }
+  },
+  toggleEvType(t) { if (this.evTypes.has(t)) this.evTypes.delete(t); else this.evTypes.add(t); this.saveEvPrefs(); this.renderEvents(); },
+  toggleEvList() { this.evListOpen = !this.evListOpen; this.saveEvPrefs(); this.renderEvList(); this.markEvent(true); },
+  saveEvPrefs() { LS.set(K.ev, { types: EV_ORDER.filter((t) => this.evTypes.has(t)).join(''), list: this.evListOpen }); },
+  // Sự kiện trước/sau (đã lọc) so với giờ đang xem; lưới: sự kiện của mọi camera trong lưới.
+  stepEvent(d) {
+    if (!this.evAll.length) return;   // ngày không có sự kiện: phím [ ] không làm gì
+    const vis = this.evVis, now = this.nowT() ?? timeline.center, j = this._evJump;
+    // vừa nhảy tới một sự kiện và chưa xem quá chỗ đó: tính tiếp từ sự kiện đó (kể cả khi nó rơi vào chỗ không có video)
+    const fromJump = !!j && Math.abs(now - j.landed) < 3000;
+    let ev = null;
+    if (d > 0) ev = vis.find((e) => (fromJump ? e.t > j.t + 999 : e.t - EV_PRE > now + 500));
+    else for (let i = vis.length - 1; i >= 0 && !ev; i--) if (fromJump ? vis[i].t < j.t - 999 : vis[i].t - EV_PRE < now - 2000) ev = vis[i];
+    if (!ev) return toast(!vis.length ? 'Không có sự kiện nào thuộc loại đang chọn' : d > 0 ? 'Không còn sự kiện nào phía sau' : 'Không còn sự kiện nào phía trước');
+    this.gotoEvent(ev, true);
+  },
+  gotoEvent(ev, scroll) {   // xem từ 3 giây trước sự kiện
+    if (!ev) return;
+    const g = this.grid, ms = Math.max(this.dayStart, ev.t - EV_PRE);
+    if (g && g.tiles[ev.k] && g.focus !== ev.k) { g.setFocus(ev.k); this.renderMute(); }   // lưới: chọn ô của camera có sự kiện
+    const has = g ? g.hasClips() : player.clips.length > 0;
+    if (!has) { timeline.center = timeline.clamp(ev.t); timeline.dirty = true; }
+    else if (g) { g.playing = true; g.seek(ms); }
+    else { player.playing = true; player.seekAbs(ms); }
+    this.renderPlay();
+    this._evJump = { t: ev.t, type: ev.type, k: ev.k, landed: this.nowT() ?? ms };
+    if (ev.nv && has) toast(`${g ? `${ev.cam.label}: không` : 'Không'} có video lúc ${fmtTime(ev.t)}`);
+    this.markEvent(scroll);
+  },
+
   seek(t) {
+    this._evJump = null;
     if (this.grid) { if (this.grid.hasClips()) this.grid.seek(t); return; }
     if (!player.clips.length) return; player.seekAbs(t);
   },
@@ -1695,7 +2222,7 @@ const App = {
         a.download = `${(cam && cam.prefix) || 'camera'}_${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}.png`;
         a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       }, 'image/png');
-    } catch (e) { toast('Không chụp được trong chế độ phát thẳng từ OneDrive'); }
+    } catch (e) { toast(`Không chụp được trong chế độ phát thẳng từ ${SRC_NAME}`); }
   },
   downloadClip() {
     const ft = this.grid && this.grid.focused(), p = ft ? ft.p : player, src = ft ? ft.src : source;   // lưới: clip của ô đang chọn
@@ -1718,7 +2245,29 @@ const App = {
     $('#sClient').value = s.clientId; $('#sTenant').value = s.tenant; $('#sRoot').value = s.rootPath;
     $('#sScopes').value = s.scopes; $('#sDrive').value = s.driveId; $('#sRedirect').value = Auth.redirectUri();
     const a = Auth.account(); $('#sLogout').hidden = !a; if (a) $('#sLogout').title = a.username;
+    $('#sBackend').value = s.backend === 'telegram' ? 'telegram' : 'onedrive';
+    $('#sTgToken').value = s.tgToken || ''; $('#sTgChat').value = s.tgChat || '';
+    this.showBackendFields();
     if (!$('#dlg').open) $('#dlg').showModal();
+  },
+  showBackendFields() {
+    const tg = $('#sBackend').value === 'telegram';
+    $('#odFields').hidden = tg; $('#tgFields').hidden = !tg;
+    $('#sReset').style.display = tg ? 'none' : '';    // hai nút này chỉ dành cho OneDrive
+    $('#sLogout').style.display = tg ? 'none' : '';
+  },
+  async tgCheck(find) {
+    const token = $('#sTgToken').value.trim(), chat = $('#sTgChat').value.trim(), st = $('#tgStatus');
+    if (!token) { st.textContent = 'Nhập bot token trước.'; return; }
+    st.textContent = 'Đang kiểm tra…';
+    try {
+      const r = await TgDrive.check(token, find ? '' : chat);
+      if (find) {
+        if (!r.chats.length) st.textContent = `Bot @${r.bot} chưa nhận tin nào. Mở Telegram, nhắn cho bot (bấm Start) hoặc thêm bot vào nhóm và gửi một tin, rồi bấm Tìm lại.`;
+        else { $('#sTgChat').value = r.chats[0][0]; st.textContent = 'Chat đã nhắn cho bot: ' + r.chats.map(([id, n]) => `${n} = ${id}`).join(' · '); }
+      } else if (!chat) st.textContent = `Bot @${r.bot} hoạt động. Nhập Chat ID hoặc bấm Tìm.`;
+      else st.textContent = `Kết nối tốt: bot @${r.bot} → ${r.chat} (${r.type}). ` + (r.writers ? `Có mục lục video của ${r.writers} máy ghi.` : 'Chưa có mục lục video (app/ESP32 chưa gửi clip nào vào chat này).');
+    } catch (e) { st.textContent = e.message || String(e); }
   },
   saveSettings() {
     const old = settings();
@@ -1728,13 +2277,18 @@ const App = {
     };
     if (s.clientId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.clientId)
         && !confirm('Client ID thường có dạng 1a2b3c4d-1234-5678-9abc-def012345678. Vẫn lưu?')) return;
+    // Telegram: chỉ ghi các mục này khi đã dùng tới, để cài đặt OneDrive cũ giữ nguyên như trước.
+    const backend = $('#sBackend').value, tgToken = $('#sTgToken').value.trim(), tgChat = $('#sTgChat').value.trim();
+    if (backend === 'telegram' || tgToken || tgChat || old.backend) Object.assign(s, { backend, tgToken, tgChat });
+    if (backend === 'telegram' && (!tgToken || !tgChat)) { $('#tgStatus').textContent = 'Nhập bot token và Chat ID (bấm Tìm) rồi bấm Lưu.'; return; }
+    if (tgToken && !/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(tgToken) && !confirm('Bot token thường có dạng 123456789:AAH… Vẫn lưu?')) return;
     LS.set(K.set, s);
     if (s.clientId !== old.clientId || s.tenant !== old.tenant || s.scopes !== old.scopes) Auth.clear();
     location.reload();
   },
 };
 
-window.camApp = { App, player, source, timeline, Auth, Drive };
+window.camApp = { App, player, source, timeline, Auth, Drive, TgDrive, Store, parseEvents, mergeEvents };
 App.start();
 </script>
 </body>

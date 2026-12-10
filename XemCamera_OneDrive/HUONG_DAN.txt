@@ -6,6 +6,10 @@ Gồm 3 file, để chung một thư mục:
   chay_xem_camera.bat   chạy app trên máy tính (mở http://localhost:8765/)
   HUONG_DAN.txt         file này
 
+Video có thể nằm trên OneDrive (mặc định) hoặc trên Telegram, tuỳ app Windows / ESP32 đang lưu ở
+đâu. Xem video trên Telegram thì KHÔNG cần Bước 1 và không cần tài khoản Microsoft: xem mục
+"XEM VIDEO LƯU TRÊN TELEGRAM" bên dưới.
+
 
 BƯỚC 1. KHAI BÁO APP TRÊN MICROSOFT ENTRA ID (làm 1 lần, khoảng 3 phút)
 -------------------------------------------------------------------------
@@ -49,10 +53,58 @@ CÁCH DÙNG
     chụm 2 ngón) để phóng to / thu nhỏ. Phần màu xanh là khoảng thời gian có video.
   - Khi xem ngày hôm nay, app tự tìm clip mới mỗi 30 giây; nút "Mới nhất" nhảy tới đoạn mới nhất.
     Video chậm hơn thực tế đúng bằng thời gian ESP32 ghi và tải clip lên.
+  - Phóng to hình (zoom, tới 8x) giống app Imou:
+      Máy tính: cuộn chuột trên hình để phóng to/thu nhỏ tại chỗ con trỏ, kéo chuột để di chuyển,
+                hoặc dùng nút kính lúp − / 1x / + bên phải hàng nút (phím + − và 0).
+      Điện thoại: chụm 2 ngón để phóng to/thu nhỏ (vừa chụm vừa kéo được), 1 ngón kéo để di chuyển,
+                chạm đúp để phóng 2.5x tại chỗ chạm, chạm đúp lần nữa để về 1x.
+      Bấm nhãn "2.5x ✕" ở góc trên bên phải hình để về cỡ gốc. Đổi camera thì tự về 1x.
+      Chạm 1 lần vẫn là phát/dừng (trên điện thoại chậm khoảng 0.3 giây để phân biệt với chạm đúp).
   - Nút máy ảnh (phím S): lưu ảnh PNG có ghi ngày giờ. Nút tải về: lưu clip đang xem.
+    Đang phóng to thì ảnh chụp chỉ lấy phần đang thấy trên màn hình.
   - Phím tắt: Space phát/dừng · mũi tên trái/phải 10 giây · Shift + mũi tên 1 phút ·
-    phím 1-5 đổi tốc độ · F toàn màn hình · N / P clip sau / clip trước.
+    phím 1-5 đổi tốc độ · + / − phóng to/thu nhỏ hình · 0 về 1x · M bật/tắt tiếng ·
+    F toàn màn hình · N / P clip sau / clip trước · G xem lưới / xem riêng ô đang chọn ·
+    [ / ] sự kiện trước / sự kiện sau.
+  - Tiếng: mặc định tắt (trình duyệt chỉ cho tự phát video khi tắt tiếng). Bấm nút loa hoặc phím M
+    để bật; app nhớ lựa chọn này. Ở tốc độ trên 4x trình duyệt không phát tiếng.
   - Đăng xuất: bấm tên tài khoản ở góc trên, hoặc nút Đăng xuất trong Cài đặt.
+
+
+SỰ KIỆN CAMERA (NGƯỜI, XE, ÂM THANH)
+------------------------------------
+Nếu app Windows hoặc ESP32 có ghi sự kiện (camera phát hiện người, xe, âm thanh…, bật trong app
+Imou), web tự đọc và hiện chúng. Ngày không có sự kiện thì giao diện giữ nguyên như trước.
+  - Trên thanh thời gian: mỗi sự kiện là một dấu màu (đỏ = người, tím = xe, xanh dương = âm thanh,
+    cam = chuyển động, xám = khác). Di chuột lên dấu để xem loại và giờ, bấm vào dấu để xem.
+  - Hàng nút sự kiện (dưới thanh thời gian):
+      "Sự kiện trước" / "Sự kiện sau" (phím [ và ]): nhảy tới sự kiện, xem từ 3 giây trước đó.
+      Các nút màu Người / Xe / Âm thanh / Chuyển động / Khác: bấm để ẩn/hiện loại đó; số trên nút
+      là số sự kiện trong ngày. Mặc định chỉ hiện Người, Xe, Âm thanh (chuyển động quá nhiều).
+      Web nhớ lựa chọn này.
+      Nút danh sách: mở danh sách sự kiện trong ngày; bấm một dòng để xem.
+  - Xem lưới nhiều camera: dấu sự kiện của từng camera nằm trên hàng riêng; nhảy tới sự kiện thì
+    ô của camera đó được chọn.
+  - Sự kiện rơi vào lúc không có video (mất mạng, camera tắt) vẫn hiện; web báo "Không có video lúc …".
+  - Đang xem hôm nay: sự kiện mới được đọc lại khoảng mỗi 20 giây; app ghi sự kiện gửi file sau
+    khi camera yên khoảng 15 giây, nên sự kiện mới hiện chậm hơn video một chút.
+  - Dùng được cho cả nguồn OneDrive và Telegram.
+
+XEM NHIỀU CAMERA CÙNG LÚC
+-------------------------
+  - Mỗi thư mục camera trong Thư mục gốc là một camera; app tự tìm, không cần sửa index.html.
+    Mỗi camera (mỗi ESP32) phải có tên thư mục và tag riêng trong config.h của firmware.
+  - Từ 2 camera trở lên, ô chọn camera có thêm mục "▦ Tất cả camera": các camera hiện thành lưới
+    (tối đa 9 ô) và chạy theo cùng một mốc thời gian. Đồng hồ ở góc dưới và thanh thời gian là chung;
+    thanh thời gian chia mỗi camera một làn, làn của ô đang chọn đậm hơn.
+  - Bấm vào một ô để chọn ô đó (viền xanh). Ô đang chọn là ô có tiếng (nút loa), là ô được chụp ảnh,
+    tải clip và nhảy clip trước/sau (N/P). Bấm lần nữa vào ô đang chọn để phát/dừng.
+  - Bấm đúp vào ô, hoặc nút ở góc dưới bên phải ô, để xem riêng camera đó đúng ngày giờ đang xem.
+    Phím G chuyển qua lại giữa lưới và xem riêng. Chọn lại "▦ Tất cả camera" để về lưới.
+  - Camera không có video ở thời điểm đang xem thì ô đó tối và ghi giờ có video trở lại.
+    Không camera nào có video thì app tự nhảy tới đoạn có video gần nhất.
+  - Lưới tải video của mọi camera cùng lúc nên tốn mạng gấp nhiều lần; xem 8x, 16x nhiều camera
+    có thể bị khựng nếu mạng chậm. Trong lưới không phóng to hình được: mở xem riêng để phóng to.
 
 
 XEM TRÊN ĐIỆN THOẠI HOẶC MÁY KHÁC
@@ -66,6 +118,28 @@ Sau đó thêm đúng địa chỉ đó (có dấu / ở cuối) làm Redirect U
 như Bước 1. Địa chỉ chính xác cần khai báo luôn hiện trong mục Cài đặt của app.
 File index.html không chứa mật khẩu hay khoá bí mật: ai mở trang cũng phải đăng nhập tài khoản
 công ty và chỉ xem được thư mục mà tài khoản đó có quyền.
+
+
+XEM VIDEO LƯU TRÊN TELEGRAM (TUỲ CHỌN)
+--------------------------------------
+Khi app Windows hoặc ESP32 được chuyển sang lưu lên Telegram (xem HUONG_DAN.txt của app Windows,
+mục 10), web đọc video thẳng từ chat Telegram đó. Cách xem, tua, lưới nhiều camera… giữ nguyên.
+
+  1. Bấm nút Cài đặt (góc trên bên phải) > "Nguồn video" chọn Telegram.
+  2. "Bot token": dán đúng token của bot mà app Windows / ESP32 đang dùng.
+     "Chat ID": nhập số chat, hoặc bấm "Tìm" để lấy chat vừa nhắn cho bot.
+  3. Bấm "Kiểm tra": báo "Kết nối tốt … Có mục lục video của N máy ghi" là được. Bấm Lưu.
+  Đổi lại OneDrive: Cài đặt > "Nguồn video" chọn OneDrive > Lưu. Đăng nhập OneDrive cũ vẫn còn.
+
+  Lưu ý:
+  - Bot token là mật khẩu của bot: ai có token thì đọc được mọi video trong chat. Token chỉ được
+    lưu trong trình duyệt của máy đang dùng (không nằm trong index.html), nên mỗi máy / điện thoại
+    phải nhập một lần. Không nhập token trên máy dùng chung.
+  - Web chỉ đọc: không gửi, không xoá gì trong chat.
+  - Clip mới hiện chậm hơn OneDrive khoảng 1–2 phút (mục lục được gửi mỗi phút).
+  - Telegram chỉ cho tải clip tối đa 20 MB; clip lớn hơn bị bỏ qua khi xem.
+  - Xem trên điện thoại / máy khác: đưa index.html MỚI NHẤT lên GitHub Pages như mục trên (bản cũ
+    không có lựa chọn Telegram). Với Telegram không cần khai báo Redirect URI trên Entra ID.
 
 
 LỖI THƯỜNG GẶP
@@ -84,3 +158,10 @@ LỖI THƯỜNG GẶP
   Mỗi ngày phải đăng nhập lại
                   Bình thường: với web app, Microsoft chỉ giữ phiên đăng nhập 24 giờ. Bấm Đăng nhập lại,
                   thường không phải gõ mật khẩu. App sẽ quay lại đúng camera, ngày và thời điểm đang xem.
+  Telegram: "Unauthorized" / 401
+                  Bot token sai hoặc đã bị đổi trong @BotFather. Dán lại token mới.
+  Telegram: "chat not found"
+                  Sai Chat ID. Mở chat với bot, gửi một tin rồi bấm "Tìm".
+  Telegram: "Chưa có video nào trong chat Telegram này"
+                  App Windows / ESP32 chưa gửi clip nào vào chat này, hoặc tin ghim
+                  "IMOUTG 1 · Mục lục video camera" đã bị bỏ ghim (app tự ghim lại trong khoảng 10 phút).
